@@ -1,8 +1,8 @@
 import { formatMoney } from "./budget.js";
 import { fitMoney } from "./ringFormat.js";
 
-const UP = "#D97706"; // spending more
-const DOWN = "#5B8C5A"; // spending less
+const UP = "var(--warn)"; // spending more
+const DOWN = "var(--good)"; // spending less
 
 /**
  * This period against the one immediately before it, same length, per category.
@@ -19,14 +19,14 @@ export default function CategoryCompare({ data, symbol, rangeLabel }) {
 
   if (!hasBaseline) {
     return (
-      <div className="rounded-2xl bg-gray-50 px-4 py-6 text-center text-sm text-gray-500 dark:bg-white/5 dark:text-gray-400">
+      <div className="rounded-2xl px-4 py-6 text-center text-sm text-gray-500 dark:text-gray-400">
         No earlier period to compare against yet — this is your first stretch of data.
       </div>
     );
   }
   if (!rows.length) {
     return (
-      <div className="rounded-2xl bg-gray-50 px-4 py-6 text-center text-sm text-gray-500 dark:bg-white/5 dark:text-gray-400">
+      <div className="rounded-2xl px-4 py-6 text-center text-sm text-gray-500 dark:text-gray-400">
         Nothing logged in either period.
       </div>
     );
@@ -38,7 +38,7 @@ export default function CategoryCompare({ data, symbol, rangeLabel }) {
     <div>
       <p className="mb-4 text-sm text-gray-600 dark:text-gray-300">
         Overall you spent{" "}
-        <span className="font-mono font-semibold" style={{ color: up ? UP : DOWN }}>
+        <span className="font-semibold" style={{ color: up ? UP : DOWN }}>
           {formatMoney(Math.abs(delta), symbol)} {up ? "more" : "less"}
         </span>{" "}
         than the previous {rangeLabel.replace(/^last /, "")} —{" "}
@@ -55,7 +55,7 @@ export default function CategoryCompare({ data, symbol, rangeLabel }) {
                 <span className="min-w-0 truncate text-sm font-medium text-gray-900 dark:text-gray-100">
                   {r.icon} {r.name}
                 </span>
-                <span className="shrink-0 font-mono text-xs tabular-nums" style={{ color: more ? UP : DOWN }}>
+                <span className="shrink-0 text-xs tabular-nums" style={{ color: more ? UP : DOWN }}>
                   {more ? "+" : "−"}
                   {fitMoney(Math.abs(r.delta), symbol, 9)}
                   {r.pct != null ? (
@@ -68,7 +68,7 @@ export default function CategoryCompare({ data, symbol, rangeLabel }) {
                 </span>
               </div>
               {/* Centre line at 50%: left = spent less, right = spent more */}
-              <div className="relative h-2.5 overflow-hidden rounded-sm bg-gray-100 dark:bg-white/5">
+              <div className="relative h-2.5 overflow-hidden rounded-sm bg-gray-100 dark:bg-transparent">
                 <span className="absolute left-1/2 top-0 h-full w-px -translate-x-1/2 bg-gray-300 dark:bg-gray-600" />
                 <span
                   className="absolute top-0 h-full rounded-sm transition-all duration-500"

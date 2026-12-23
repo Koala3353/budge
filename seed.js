@@ -4,12 +4,12 @@
 // ---------------------------------------------------------------------------
 
 export const DEFAULT_CATEGORIES = [
-  { id: "food", name: "Food", icon: "🍜", color: "#F97316" }, // orange
-  { id: "transport", name: "Transport", icon: "🚌", color: "#3B82F6" }, // blue
-  { id: "coffee", name: "Coffee", icon: "☕", color: "#8B5E34" }, // brown
-  { id: "school", name: "School", icon: "📚", color: "#8B5CF6" }, // purple
-  { id: "fun", name: "Bouldering", icon: "🧗", color: "#EC4899" }, // pink
-  { id: "other", name: "Other", icon: "💸", color: "#6B7280" }, // gray
+  { id: "food", name: "Food", icon: "🍜", color: "#FF9D57" }, // orange
+  { id: "transport", name: "Transport", icon: "🚌", color: "#79B4FF" }, // blue
+  { id: "coffee", name: "Coffee", icon: "☕", color: "#D2A582" }, // tan
+  { id: "school", name: "School", icon: "📚", color: "#4FD3BC" }, // teal
+  { id: "fun", name: "Bouldering", icon: "🧗", color: "#FF93C2" }, // pink
+  { id: "other", name: "Other", icon: "💸", color: "#B9C3CC" }, // gray
 ];
 
 export const DEFAULT_SETTINGS = {

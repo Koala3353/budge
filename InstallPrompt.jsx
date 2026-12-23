@@ -22,7 +22,7 @@ function detectPlatform() {
 // iOS "Share" glyph (box with an up arrow) so the instruction is unmistakable.
 function ShareGlyph() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563EB" strokeWidth="2"
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
       strokeLinecap="round" strokeLinejoin="round" style={{ verticalAlign: "-3px", display: "inline" }}>
       <path d="M12 3v13M8 7l4-4 4 4" />
       <path d="M6 12H5a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1h-1" />
@@ -36,7 +36,7 @@ function ShareGlyph() {
  * Install button (via the captured beforeinstallprompt event); iOS gets manual
  * Share → Add to Home Screen steps, since Safari has no install API.
  */
-export default function InstallPrompt() {
+export default function InstallPrompt({ hidden = false }) {
   const [show, setShow] = useState(false);
   const [platform, setPlatform] = useState("other");
   const [canPrompt, setCanPrompt] = useState(false);
@@ -71,7 +71,8 @@ export default function InstallPrompt() {
     };
   }, []);
 
-  if (!show) return null;
+  // Never over the log screen: the card would sit on top of Save.
+  if (!show || hidden) return null;
 
   function dismiss() {
     try { localStorage.setItem(DISMISS_KEY, String(Date.now())); } catch { /* ignore */ }
@@ -97,15 +98,15 @@ export default function InstallPrompt() {
       role="dialog"
       aria-label="Install budge"
     >
-      <div className="glass-strong mx-auto max-w-md rounded-3xl p-4">
+      <div className="mx-auto max-w-md rounded-[28px] p-4" style={{ backgroundColor: "var(--page)", boxShadow: "var(--shadow-nav)" }}>
         <div className="flex items-start gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-accent text-xl font-bold text-on-accent">
+          <div className="btn btn-go flex h-11 w-11 shrink-0 items-center justify-center text-xl font-bold">
             ₱
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-bold text-gray-900 dark:text-gray-50">Add budge· to your home screen</p>
             <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-              Opens like a real app — full screen, works offline, and can send you reminders.
+              Opens like a real app — full screen, and works offline.
             </p>
 
             {platform === "ios" ? (
@@ -116,7 +117,7 @@ export default function InstallPrompt() {
             ) : canPrompt ? (
               <button
                 onClick={install}
-                className="mt-3 w-full rounded-2xl bg-accent py-2.5 text-sm font-semibold text-on-accent active:scale-[0.99]"
+                className="btn btn-go mt-3 w-full py-2.5 text-sm font-semibold"
               >
                 Install app
               </button>

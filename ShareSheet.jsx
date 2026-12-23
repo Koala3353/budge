@@ -30,12 +30,12 @@ function Switch({ on, onChange, label }) {
       aria-checked={on}
       aria-label={label}
       onClick={() => onChange(!on)}
-      className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
-        on ? "bg-accent" : "bg-gray-200 dark:bg-gray-700"
+      className={`relative h-[30px] w-[50px] shrink-0 rounded-full transition-colors ${
+        on ? "bg-accent" : "bg-gray-400 dark:bg-gray-600"
       }`}
     >
       <span
-        className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full shadow transition-transform ${on ? "bg-on-accent" : "bg-white"} ${
+        className={`absolute left-0.5 top-0.5 h-[26px] w-[26px] rounded-full shadow transition-transform bg-white ${
           on ? "translate-x-5" : "translate-x-0"
         }`}
       />
@@ -132,19 +132,15 @@ export default function ShareSheet({ data, symbol, onClose }) {
       )}
 
       {/* Detail level */}
-      <p className="mb-2 px-1 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+      <p className="mb-2 text-sm font-semibold text-mute">
         Detail
       </p>
-      <div className="mb-5 flex gap-1 rounded-2xl bg-gray-100 p-1 dark:bg-white/5">
+      <div className="seg mb-5">
         {DETAILS.map((dd) => (
           <button
             key={dd.key}
             onClick={() => setDetail(dd.key)}
-            className={`flex-1 rounded-xl py-2 text-sm font-semibold transition ${
-              opts.detail === dd.key
-                ? "bg-white text-gray-900 shadow-sm dark:bg-gray-800 dark:text-gray-50"
-                : "text-gray-500 dark:text-gray-400"
-            }`}
+            aria-pressed={opts.detail === dd.key}
           >
             {dd.label}
           </button>
@@ -152,12 +148,12 @@ export default function ShareSheet({ data, symbol, onClose }) {
       </div>
 
       {/* Include toggles */}
-      <p className="mb-2 px-1 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+      <p className="mb-2 text-sm font-semibold text-mute">
         Include
       </p>
-      <div className="mb-5 divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 dark:divide-gray-800 dark:border-gray-800">
+      <div className="space-y-1 mb-5">
         {TOGGLES.map((t) => (
-          <div key={t.key} className="flex items-center gap-3 px-4 py-3">
+          <div key={t.key} className="flex items-center gap-3 py-3">
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold text-gray-900 dark:text-gray-50">{t.label}</p>
               <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{t.hint}</p>
@@ -168,7 +164,7 @@ export default function ShareSheet({ data, symbol, onClose }) {
       </div>
 
       {/* Exact message that gets sent */}
-      <p className="mb-2 px-1 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+      <p className="mb-2 text-sm font-semibold text-mute">
         Message
       </p>
       <pre className="mb-5 max-h-40 overflow-y-auto whitespace-pre-wrap rounded-2xl bg-gray-100 px-4 py-3 font-sans text-sm leading-relaxed text-gray-700 dark:bg-white/5 dark:text-gray-200">
@@ -180,20 +176,20 @@ export default function ShareSheet({ data, symbol, onClose }) {
         <button
           onClick={share}
           disabled={busy}
-          className="w-full rounded-2xl bg-accent py-3.5 text-base font-semibold text-on-accent transition active:scale-[0.99] disabled:opacity-60"
+          className="btn btn-go w-full py-3.5 text-base font-semibold disabled:opacity-60"
         >
           {busy ? "Opening…" : "Share"}
         </button>
         <div className="grid grid-cols-2 gap-2">
           <button
             onClick={saveImage}
-            className="rounded-2xl border border-gray-200 py-3 text-sm font-semibold text-gray-800 active:scale-[0.99] dark:border-gray-700 dark:text-gray-100"
+            className="btn py-3 text-[15px] font-semibold"
           >
             Save image
           </button>
           <button
             onClick={copyText}
-            className="rounded-2xl border border-gray-200 py-3 text-sm font-semibold text-gray-800 active:scale-[0.99] dark:border-gray-700 dark:text-gray-100"
+            className="btn py-3 text-[15px] font-semibold"
           >
             {copied ? "Copied" : "Copy text"}
           </button>

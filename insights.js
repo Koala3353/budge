@@ -370,7 +370,7 @@ export function categoryStats(transactions, categories, start, end) {
   const rows = [];
   for (const [categoryId, a] of acc) {
     const cat = categories.find((c) => c.id === categoryId) || {
-      name: "Uncategorized", color: "#6B7280", icon: "❔",
+      name: "Uncategorized", color: "#B9C3CC", icon: "❔",
     };
     rows.push({
       categoryId,
@@ -479,9 +479,9 @@ export function categoryMix(transactions, categories, mode, settings, now = Date
   const hasOther = ranked.length > maxSlices;
 
   const meta = (id) =>
-    categories.find((c) => c.id === id) || { name: "Uncategorized", color: "#6B7280", icon: "❔" };
+    categories.find((c) => c.id === id) || { name: "Uncategorized", color: "#B9C3CC", icon: "❔" };
   const slices = ranked.filter((id) => keep.has(id)).map((id) => ({ id, ...meta(id) }));
-  if (hasOther) slices.push({ id: "__other", name: "Other categories", color: "#9CA3AF", icon: "•" });
+  if (hasOther) slices.push({ id: "__other", name: "Other categories", color: "#8E98A2", icon: "•" });
 
   const buckets = ranges.map((r) => {
     const parts = Object.fromEntries(slices.map((sl) => [sl.id, 0]));
@@ -522,7 +522,7 @@ export function categoryCompare(transactions, categories, start, end) {
   const rows = [];
   for (const id of new Set([...now_.keys(), ...prev.keys()])) {
     const cat =
-      categories.find((c) => c.id === id) || { name: "Uncategorized", color: "#6B7280", icon: "❔" };
+      categories.find((c) => c.id === id) || { name: "Uncategorized", color: "#B9C3CC", icon: "❔" };
     const a = prev.get(id) || 0;
     const b = now_.get(id) || 0;
     rows.push({
@@ -564,7 +564,7 @@ export function topPurchases(transactions, categories, start, end, n = 6) {
         note: t.note?.trim() || "",
         name: c?.name || "Uncategorized",
         icon: c?.icon || "💸",
-        color: c?.color || "#6B7280",
+        color: c?.color || "#B9C3CC",
       };
     });
 }

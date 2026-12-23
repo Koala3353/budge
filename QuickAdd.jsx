@@ -8,8 +8,9 @@ import {
   weekKey,
   getAllowanceForWeek,
 } from "./budget.js";
-import { ChartIcon } from "./icons.jsx";
+import { ChartIcon, DeleteIcon } from "./icons.jsx";
 import SyncStatus from "./SyncStatus.jsx";
+import { inkOn } from "./catColors.js";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "⌫"];
 
@@ -22,9 +23,9 @@ const DAY = 86400000;
 
 /**
  * Quick-Add — the default landing screen, built for one-handed speed.
- * Sticky techy banner (shortcut to Dashboard), massive amount readout,
- * pill category chips, borderless note + numpad, sticky Save (disabled until
- * an amount > 0 and a category are chosen).
+ * One big number, one keypad. The keys are bare digits so the amount is the
+ * loudest thing on screen; colour shows up only when you pick a category and
+ * when Save is ready.
  */
 export default function QuickAdd({
   categories,
@@ -49,6 +50,7 @@ export default function QuickAdd({
   const scrollRow = chipLayout.scroll;
   const rootRef = useRef(null);
   const [fitH, setFitH] = useState(null);
+  const [fontsReady, setFontsReady] = useState(false);
   const rowRef = useRef(null);
   const wrapRef = useRef(null);
   const noteRef = useRef(null);
@@ -133,7 +135,13 @@ export default function QuickAdd({
     window.addEventListener("resize", decideLayout);
     return () => window.removeEventListener("resize", decideLayout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chipLayout, categories, fitH]);
+  }, [chipLayout, categories, fitH, fontsReady]);
+  // Chip widths change when the bundled font swaps in on a first visit.
+  useEffect(() => {
+    let live = true;
+    document.fonts?.ready.then(() => live && setFontsReady(true));
+    return () => { live = false; };
+  }, []);
 
   // Scrolling rows: deal the chips column by column (1st to row 1, 2nd to row 2,
   // ...), so the most-used ones are all at the visible left edge.
@@ -177,6 +185,7 @@ export default function QuickAdd({
     : undefined;
 
   const cents = parseAmount(amountStr);
+  const amountText = amountStr === "" ? `${symbol}0` : formatMoney(cents, symbol);
   const canSave = cents > 0 && categoryId != null;
 
   const now = Date.now();
@@ -216,34 +225,45 @@ export default function QuickAdd({
       className="flex min-h-[calc(100dvh-var(--nav-clear))] flex-col"
       style={fitH != null ? { minHeight: fitH } : undefined}
     >
-      {/* Sticky techy status banner -> Dashboard */}
-      <div className="glass-bar sticky top-0 z-10 flex items-center justify-between gap-2 px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))]">
-        <button onClick={onGoDashboard} className="flex min-w-0 items-center gap-2 text-left text-sm">
-          <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: isOver ? "#EF4444" : "rgb(var(--accent-ink))" }} />
-          <span className="truncate text-gray-500 dark:text-gray-400">
+      {/* What's left (tap for the Dashboard) and the amount */}
+      <div className="shrink-0 px-5 pb-[clamp(0.75rem,2dvh,1.25rem)] pt-[calc(0.375rem+env(safe-area-inset-top))] [@media(max-height:600px)]:!pb-2 [@media(max-height:600px)]:!pt-[env(safe-area-inset-top)]">
+      <div className="flex min-h-[44px] items-center justify-between gap-2 [@media(max-height:600px)]:-mb-2">
+        <button onClick={onGoDashboard} className="flex min-h-[44px] min-w-0 items-center gap-1.5 text-left text-sm min-[360px]:gap-2 min-[360px]:text-[15px]">
+          <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: isOver ? "var(--bad)" : "var(--good)" }} />
+          <span className="truncate text-mute">
             {isOver ? "Over budget" : "Left this week"}
           </span>
           <span
-            className="font-mono font-semibold tabular-nums"
-            style={{ color: isOver ? "#EF4444" : "rgb(var(--accent-ink))" }}
+            className="shrink-0 whitespace-nowrap font-semibold"
+            style={isOver ? { color: "var(--bad)" } : undefined}
           >
             {isOver ? `-${formatMoney(Math.abs(remaining), symbol)}` : formatMoney(remaining, symbol)}
           </span>
         </button>
-        <div className="flex shrink-0 items-center gap-3">
+        <div className="flex shrink-0 items-center gap-2 min-[360px]:gap-3">
           <SyncStatus sync={sync} />
-          <button onClick={onGoDashboard} className="flex items-center gap-1 text-xs font-semibold text-accent-ink">
+          <button onClick={onGoDashboard} className="flex min-h-[44px] items-center gap-1.5 text-sm font-semibold">
             <ChartIcon size={16} /> Dashboard
           </button>
         </div>
       </div>
 
       {/* Amount readout */}
-      <div className="px-4 pb-2 pt-[clamp(0.75rem,3.5dvh,2rem)] text-center [@media(max-height:780px)]:pb-1 [@media(max-height:780px)]:pt-2">
-        <div className="text-xs font-medium uppercase tracking-wide text-gray-400">Amount</div>
-        <div className="mt-1 text-[clamp(2.75rem,8dvh,3.75rem)] font-extrabold leading-tight tracking-tight [@media(max-height:780px)]:mt-0 [@media(max-height:780px)]:text-5xl text-gray-900 dark:text-gray-50">
-          {amountStr === "" ? `${symbol}0` : formatMoney(cents, symbol)}
+      <div className="pt-[clamp(0rem,2dvh,1.5rem)] text-center">
+        <div className="text-sm font-medium text-mute">Amount</div>
+        <div
+          aria-live="polite"
+          className={`whitespace-nowrap font-semibold leading-[1.06] tracking-tighter ${amountStr === "" ? "text-[#838c87]" : ""}`}
+          style={{ fontSize: `min(${amountText.length > 9 ? `${(140 / amountText.length).toFixed(1)}vw` : "5.5rem"}, clamp(2.5rem, 9.5dvh, 5.5rem))` }}
+        >
+          <span className="sr-only">{amountText}</span>
+          <span aria-hidden="true">
+            {[...amountText].map((ch, i) => (
+              <span key={`${i}${ch}`} className={amountStr === "" ? "inline-block" : "digit"}>{ch}</span>
+            ))}
+          </span>
         </div>
+      </div>
       </div>
 
       {/* Category chips */}
@@ -253,7 +273,7 @@ export default function QuickAdd({
           onScroll={measureEdges}
           className={
             scrollRow
-              ? "no-scrollbar relative -mx-4 flex flex-col gap-2 overflow-x-auto overscroll-x-contain px-4"
+              ? "no-scrollbar relative -mx-4 flex flex-col gap-2 overflow-x-auto overscroll-x-contain px-4 pb-1"
               : "flex flex-wrap gap-2"
           }
           style={fade ? { WebkitMaskImage: fade, maskImage: fade } : undefined}
@@ -267,12 +287,9 @@ export default function QuickAdd({
                 key={c.id}
                 data-id={c.id}
                 onClick={(e) => pickCategory(c.id, e.currentTarget)}
-                className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-full px-[clamp(0.7rem,3.4vw,1rem)] py-2 text-sm font-medium transition active:scale-95 ${
-                  active
-                    ? "border border-transparent text-white"
-                    : "border border-gray-300 text-gray-700 dark:border-gray-700 dark:text-gray-200"
-                }`}
-                style={active ? { backgroundColor: c.color } : undefined}
+                aria-pressed={active}
+                className={`btn min-h-[44px] shrink-0 whitespace-nowrap px-[clamp(0.7rem,3.4vw,0.9rem)] py-2 text-[15px] font-semibold ${active ? "btn-on" : ""}`}
+                style={active ? { backgroundColor: c.color, color: inkOn(c.color) } : undefined}
               >
                 {c.icon} {c.name}
               </button>
@@ -283,44 +300,41 @@ export default function QuickAdd({
         </div>
       </div>
 
-      {/* Borderless note */}
+      {/* Note */}
       <div className="px-4 pt-[clamp(0.5rem,2dvh,1rem)] [@media(max-height:780px)]:pt-2">
         <input
           ref={noteRef}
           value={note}
           onChange={(e) => setNote(e.target.value)}
           placeholder="Add a note (e.g. JSEC lunch, Grab to Ateneo)"
-          className="w-full rounded-2xl bg-gray-100 px-4 py-3 text-sm text-gray-900 placeholder-gray-400 [@media(max-height:780px)]:py-2.5 focus:outline-none focus:ring-2 focus:ring-accent/40 dark:bg-gray-900 dark:text-gray-50"
+          className="field w-full px-4 py-2.5 text-[15px] tracking-[-0.01em] [@media(max-height:780px)]:py-2 [@media(max-height:600px)]:!py-1.5"
         />
       </div>
 
-      {/* Borderless numpad: rows flex between a 44px touch target and 64px */}
+      {/* Keypad: rows flex between a 44px touch target and 64px */}
       <div
         ref={gridRef}
-        className="mt-auto grid max-h-[18.75rem] flex-1 grid-cols-3 gap-2 px-4 [@media(max-height:600px)]:gap-1.5 pt-[clamp(0.5rem,2.5dvh,1.25rem)] [@media(max-height:780px)]:pt-2"
+        className="mt-auto grid max-h-[19.25rem] flex-1 grid-cols-3 gap-x-2 gap-y-[9px] px-4 [@media(max-height:600px)]:gap-y-[7px] pt-[clamp(0.5rem,2.5dvh,1.25rem)] [@media(max-height:780px)]:pt-2"
         style={{ gridAutoRows: "minmax(44px, 1fr)" }}
       >
           {KEYS.map((k) => (
             <button
               key={k}
               onClick={() => press(k)}
-              className="h-full max-h-16 self-end rounded-2xl text-2xl font-semibold text-gray-900 transition active:scale-95 active:bg-gray-200 dark:text-gray-50 dark:active:bg-gray-800"
+              aria-label={k === "⌫" ? "Delete" : k === "." ? "Decimal point" : undefined}
+              className="pad h-full max-h-16 self-end text-[1.875rem] font-medium leading-none"
             >
-              {k}
+              {k === "⌫" ? <DeleteIcon size={27} /> : k}
             </button>
           ))}
       </div>
 
       {/* Save: always directly under the keypad, never over it */}
-      <div ref={saveRef} className="shrink-0 px-4 pb-2 pt-2.5">
+      <div ref={saveRef} className="shrink-0 px-4 pb-1.5 pt-3 [@media(max-height:600px)]:!pb-1 [@media(max-height:600px)]:!pt-2">
         <button
           onClick={save}
           disabled={!canSave}
-          className={`w-full rounded-2xl py-4 text-base font-semibold transition [@media(max-height:780px)]:py-3.5 ${
-            canSave
-              ? "bg-accent text-on-accent shadow-float active:scale-[0.98]"
-              : "cursor-not-allowed bg-gray-200 text-gray-400 dark:bg-gray-800"
-          }`}
+          className={`w-full py-3.5 text-[17px] font-semibold leading-6 [@media(max-height:780px)]:py-3 [@media(max-height:600px)]:!py-2.5 ${canSave ? "btn btn-go" : "btn-off"}`}
         >
           {canSave ? `Save ${formatMoney(cents, symbol)}` : "Enter amount & category"}
         </button>

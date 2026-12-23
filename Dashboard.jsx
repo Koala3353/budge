@@ -31,8 +31,8 @@ import {
   categoryCompare,
   topPurchases,
 } from "./insights.js";
-import ProgressRing from "./ProgressRing.jsx";
 import RingAmount from "./RingAmount.jsx";
+import WeekBars from "./WeekBars.jsx";
 import SyncStatus from "./SyncStatus.jsx";
 import ShareSheet from "./ShareSheet.jsx";
 import CategoryBreakdown from "./CategoryBreakdown.jsx";
@@ -46,7 +46,10 @@ import Modal from "./Modal.jsx";
 import { fitMoney } from "./ringFormat.js";
 import { PlusIcon } from "./icons.jsx";
 
-const DANGER = "#EF4444";
+const DANGER = "var(--bad)";
+const GOOD = "var(--good)";
+const WARN = "var(--warn)";
+const WEEK_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const DAY = 86400000;
 const WEEK_DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const RANGES = [
@@ -80,23 +83,53 @@ function shortDay(ts) {
   return `${MONTHS[d.getMonth()]} ${d.getDate()}`;
 }
 
-const card =
-  "surface"; // solid card: hairline edge + soft layered shadow (index.css)
+/** What each tab opens with: one label, one number, one line, then its chart. */
+function Display({ label, status, cents, children, sub }) {
+  return (
+    <>
+      <header className="px-1 pt-5">
+        <div className="flex min-h-[24px] items-center justify-between gap-3">
+          <h1 className="min-w-0 truncate text-[15px] font-medium tracking-normal text-mute">{label}</h1>
+          {status}
+        </div>
+        <RingAmount cents={cents} symbol={sub.symbol} max={58} min={28} className="font-semibold tracking-tighter" />
+        <p className="mt-1 text-[15px] text-mute">{sub.text}</p>
+      </header>
+      {children && <div className="sect !mt-5">{children}</div>}
+    </>
+  );
+}
 
-/** The shared range switcher. Categories and Trends read the same selection. */
+/** The bright card on Overview. Its colour is how the week is going; the badge
+ *  says the same thing in words, so colour never carries it alone. */
+function Hero({ tone, badge, label, cents, symbol, text, sync, children }) {
+  return (
+    <section className="hero mt-3 p-5 pb-4" style={{ "--hero": `var(--hero-${tone})` }}>
+      <div className="flex min-h-[28px] items-center justify-between gap-3">
+        <h1 className="min-w-0 truncate text-[15px] font-medium tracking-normal">{label}</h1>
+        <span className="flex shrink-0 items-center gap-2.5">
+          <SyncStatus sync={sync} inherit />
+          <span className="rounded-full bg-[color:var(--hero-ink)] px-3 py-1 text-[13px] font-semibold" style={{ color: "var(--hero)" }}>{badge}</span>
+        </span>
+      </div>
+      <div className="mt-2">
+        <RingAmount cents={cents} symbol={symbol} max={64} min={30} className="font-semibold tracking-tighter" />
+      </div>
+      <p className="mt-1 text-pretty text-[15px] font-medium">{text}</p>
+      {children}
+    </section>
+  );
+}
+
+/** The shared range switcher. Categories, Trends and Saved read the same selection. */
 function RangeTabs({ mode, setMode }) {
   return (
-    <div className="mb-4 flex gap-1 rounded-2xl bg-gray-100 p-1 dark:bg-white/5">
+    <div className="seg mt-3">
       {RANGES.map((r) => (
         <button
           key={r.key}
           onClick={() => setMode(r.key)}
           aria-pressed={mode === r.key}
-          className={`flex-1 rounded-xl py-1.5 text-xs font-semibold transition ${
-            mode === r.key
-              ? "bg-white text-gray-900 shadow-sm dark:bg-gray-800 dark:text-gray-50"
-              : "text-gray-500 dark:text-gray-400"
-          }`}
         >
           {r.label}
         </button>
@@ -105,27 +138,19 @@ function RangeTabs({ mode, setMode }) {
   );
 }
 
-function Tile({ label, value, sub, subColor, accent, onClick, action }) {
+/** One fact, as a tile. */
+function Fact({ label, value, sub, subColor, accent, onClick, action }) {
   const Comp = onClick ? "button" : "div";
   return (
-    <Comp onClick={onClick} className={`${card} min-w-0 p-4 text-left ${onClick ? "active:scale-[0.99]" : ""}`}>
-      <div className="flex items-center justify-between gap-1">
-        <p className="min-w-0 truncate text-xs font-medium text-gray-500 dark:text-gray-400">{label}</p>
-        {action && <span className="text-xs font-semibold text-accent-ink">{action}</span>}
-      </div>
-      {/* Fluid down to 320px: a six-figure peso amount has no business being
-          24px wide in a half-width card. */}
-      <p
-        className="mt-1 truncate text-[clamp(1.125rem,5.6vw,1.5rem)] font-bold leading-tight tracking-tight text-gray-900 dark:text-gray-50"
-        style={accent ? { color: accent } : undefined}
-      >
+    <Comp onClick={onClick} className={`card flex min-w-0 flex-col p-4 text-left ${onClick ? "active:scale-[0.98]" : ""}`}>
+      <span className="flex min-h-[1.75rem] w-full items-center justify-between gap-1 text-sm font-medium text-mute">
+        <span className="min-w-0 leading-tight">{label}</span>
+        {action && <span className="chip-btn -mr-1.5 shrink-0 !px-2.5 text-gray-900 dark:text-gray-50">{action}</span>}
+      </span>
+      <span className="mt-1.5 whitespace-nowrap text-[clamp(1.125rem,5.6vw,1.4rem)] font-semibold leading-tight tracking-tight" style={accent ? { color: accent } : undefined}>
         {value}
-      </p>
-      {sub != null && (
-        <p className="mt-0.5 break-words font-mono text-[11px] leading-snug" style={{ color: subColor || "#9CA3AF" }}>
-          {sub}
-        </p>
-      )}
+      </span>
+      {sub && <span className="mt-0.5 w-full truncate text-[13px] text-mute" style={subColor ? { color: subColor } : undefined}>{sub}</span>}
     </Comp>
   );
 }
@@ -187,12 +212,32 @@ export default function Dashboard({
   const stk = streaks(transactions, settings, weekOverrides, now);
   const recap = lastWeekRecap(transactions, settings, weekOverrides, categories, now);
   const catById = (id) => categories.find((c) => c.id === id);
+  // One column per spend day (more if you spent outside them), for the display.
+  const lastCol = Math.min(7, Math.max(spendDays, daysElapsed + spendDaysLeft, daysElapsed + 1));
+  const weekDays = Array.from({ length: lastCol }, (_, i) => {
+    const day = new Date(range.start);
+    day.setDate(day.getDate() + i);
+    const next = new Date(day);
+    next.setDate(next.getDate() + 1);
+    const ahead = i > daysElapsed;
+    const cost = weekTx.reduce((n, t) => (t.ts >= day.getTime() && t.ts < next.getTime() ? n + t.amount : n), 0);
+    return {
+      ts: day.getTime(), label: WEEK_SHORT[day.getDay()], isToday: i === daysElapsed,
+      ahead: ahead && cost === 0,
+      amount: cost || (ahead && i < daysElapsed + spendDaysLeft ? dailyLimit : 0),
+    };
+  });
   const recent = [...transactions].sort((a, b) => b.ts - a.ts).slice(0, 3);
 
   const detail = levelOf(settings);
   const [tab, setTab] = useState(() =>
     TABS.some((t) => t.key === settings.defaultTab) ? settings.defaultTab : "overview"
   );
+  // Each tab opens on its display, not wherever the last one was scrolled to.
+  function openTab(key) {
+    setTab(key);
+    window.scrollTo(0, 0);
+  }
   const [mode, setMode] = useState(() =>
     RANGES.some((r) => r.key === settings.defaultRange) ? settings.defaultRange : "month"
   );
@@ -222,6 +267,9 @@ export default function Dashboard({
     [transactions, settings.weekStartDay, settings.countZeroSpendDays, bounds.start, bounds.end]
   );
   const rangeOver = rangeTotal - rangeBudget;
+  const budgetLine = rangeOver > 0
+    ? `${formatMoney(rangeOver, symbol)} over a ${formatMoney(rangeBudget, symbol)} budget`
+    : `${formatMoney(-rangeOver, symbol)} under a ${formatMoney(rangeBudget, symbol)} budget`;
 
   const mix = useMemo(
     () => categoryMix(transactions, categories, mode, settings, now),
@@ -253,7 +301,7 @@ export default function Dashboard({
     ? `${formatMoney(paceDiff, symbol)} under pace`
     : `${formatMoney(-paceDiff, symbol)} over pace`;
   const deltaText = lwd.hasPrev
-    ? `${lwd.delta <= 0 ? "↓" : "↑"}${fitMoney(Math.abs(lwd.delta), symbol, 8)} vs last week`
+    ? `${lwd.delta <= 0 ? "↓" : "↑"}${fitMoney(Math.abs(lwd.delta), symbol, 6)} vs last week`
     : "first week";
 
   // --- shareable recap: options sheet -> image + message ---
@@ -277,38 +325,21 @@ export default function Dashboard({
   }, [recap, transactions, categories, stk.current]);
 
   return (
-    <div className="min-h-full px-4 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-4">
-      <header className="mb-4 flex items-start justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-gray-50">This Week</h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400">Resets {WEEK_DAYS[settings.weekStartDay]}</p>
-        </div>
-        <div className="flex flex-col items-end gap-1.5">
-          {stk.current >= 1 && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1.5 text-xs font-semibold text-amber-700 dark:bg-amber-400/10 dark:text-amber-400">
-              🔥 {stk.current}-week streak{stk.longest > stk.current ? ` · best ${stk.longest}` : ""}
-            </span>
-          )}
-          <SyncStatus sync={sync} />
-        </div>
-      </header>
-
-      {/* Sub-tabs — the dashboard is three short pages, not one long one */}
+    <div className="min-h-full px-4 pb-4">
+      {/* Sub-tabs stay while you scroll */}
       <div
         role="tablist"
         aria-label="Dashboard views"
-        className="glass sticky top-[calc(env(safe-area-inset-top)+0.5rem)] z-10 mb-4 flex gap-1 rounded-2xl p-1"
+        className="sticky top-0 z-10 -mx-4 flex justify-between gap-1 bg-page px-3 pb-1.5 pt-[calc(0.625rem+env(safe-area-inset-top))]"
       >
         {TABS.map((t) => (
           <button
             key={t.key}
             role="tab"
             aria-selected={tab === t.key}
-            onClick={() => setTab(t.key)}
-            className={`flex-1 rounded-xl py-2 text-sm font-semibold transition ${
-              tab === t.key
-                ? "bg-white text-gray-900 shadow-sm dark:bg-white/[0.12] dark:text-gray-50"
-                : "text-gray-500 dark:text-gray-400"
+            onClick={() => openTab(t.key)}
+            className={`min-h-[42px] whitespace-nowrap rounded-full px-[clamp(0.625rem,3.4vw,1rem)] text-[clamp(13px,3.9vw,15px)] font-semibold ${
+              tab === t.key ? "bg-gray-900 text-page dark:bg-white" : "text-mute active:bg-fill"
             }`}
           >
             {t.label}
@@ -317,85 +348,74 @@ export default function Dashboard({
       </div>
 
       {tab === "overview" && (
-        <>
+        <div className="stagger">
+          <Hero
+            tone={isOver ? "bad" : paceDiff < 0 ? "warn" : "good"}
+            badge={isOver ? "Over budget" : paceDiff < 0 ? "Over pace" : "On track"}
+            label={isOver ? "Over this week by" : "Left this week"}
+            cents={isOver ? Math.abs(remaining) : remaining}
+            symbol={symbol}
+            sync={sync}
+            text={isOver
+              ? `Over for now. Your budget resets ${WEEK_DAYS[settings.weekStartDay]} 🌱`
+              : `${formatMoney(dailyLimit, symbol)} a day for ${spendDaysLeft} spend day${spendDaysLeft === 1 ? "" : "s"}. Resets ${WEEK_DAYS[settings.weekStartDay]}.`}
+          >
+            <WeekBars days={weekDays} symbol={symbol} />
+          </Hero>
+
           {/* gentle reminder if nothing logged today */}
           {today === 0 && transactions.length > 0 && !hideNudge && (
-            <div className="mb-4 flex items-center justify-between rounded-2xl bg-accent/10 px-4 py-3">
-              <span className="text-sm font-medium text-accent-ink">📝 Nothing logged today — got any spends?</span>
-              <button onClick={() => setHideNudge(true)} className="text-accent-ink/70 active:opacity-60">✕</button>
+            <div className="card mt-3 flex items-center justify-between pl-4 dark:bg-transparent">
+              <span className="py-3 text-[15px] font-medium">Nothing logged today. Got any spends?</span>
+              <button onClick={() => setHideNudge(true)} aria-label="Dismiss" className="flex h-11 w-11 shrink-0 items-center justify-center text-mute">✕</button>
             </div>
           )}
 
-          {/* HERO */}
-          <section className={`${card} mb-4 p-6`}>
-            <div className="mb-4 flex items-center justify-between">
-              <div className="text-sm font-medium text-gray-500 dark:text-gray-400">
-                Budget {formatMoney(allowance, symbol)}
-                {hasOverride && <span className="ml-1 text-accent-ink">· adjusted</span>}
-              </div>
+          {/* Budget: step it by 100, or tap Adjust to type one */}
+          <div className="card mt-3 flex items-center justify-between gap-2 p-4 pr-3">
+            <span className="min-w-0">
+              <span className="block text-sm font-medium text-mute">Budget{hasOverride ? ", adjusted" : ""}</span>
+              <span className="mt-0.5 block whitespace-nowrap text-[1.4rem] font-semibold leading-tight tracking-tight">{fitMoney(allowance, symbol, 9)}</span>
+            </span>
+            <span className="flex shrink-0 items-center gap-1.5">
               <button
                 onClick={() => { setDraft((allowance / 100).toString()); setAdjustOpen(true); }}
-                className="rounded-full bg-gray-100 px-3 py-1.5 text-xs font-semibold text-gray-700 active:scale-95 dark:bg-white/5 dark:text-gray-200"
+                className="btn h-11 px-4 text-sm font-semibold"
               >
                 Adjust
               </button>
-            </div>
+              <button
+                onClick={() => onSetWeekAllowance(curKey, Math.max(0, allowance - 10000))}
+                aria-label={`Lower this week's budget by ${symbol}100`}
+                className="btn h-11 w-11 text-2xl font-medium leading-none"
+              >−</button>
+              <button
+                onClick={() => onSetWeekAllowance(curKey, allowance + 10000)}
+                aria-label={`Raise this week's budget by ${symbol}100`}
+                className="btn h-11 w-11 text-2xl font-medium leading-none"
+              >+</button>
+            </span>
+          </div>
 
-            <div className="flex flex-col items-center">
-              <ProgressRing pct={pct} isOver={isOver}>
-                {isOver ? (
-                  <>
-                    <RingAmount cents={remaining} symbol={symbol} max={48} min={22} className="font-extrabold tracking-tight" style={{ color: DANGER }} />
-                    <span className="mt-1 text-xs font-semibold uppercase tracking-wide" style={{ color: DANGER }}>over budget</span>
-                  </>
-                ) : (
-                  <>
-                    <RingAmount cents={remaining} symbol={symbol} max={60} min={24} className="font-extrabold tracking-tight text-gray-900 dark:text-gray-50" />
-                    <span className="mt-1 text-xs font-medium text-gray-500 dark:text-gray-400">left of {formatMoney(allowance, symbol)}</span>
-                  </>
-                )}
-              </ProgressRing>
-
-              <div className="mt-5 w-full space-y-2">
-                {isOver ? (
-                  <div className="rounded-2xl px-4 py-3 text-center text-sm font-medium" style={{ backgroundColor: DANGER + "1a", color: DANGER }}>
-                    Over for now — let's reset next week 🌱
-                  </div>
-                ) : (
-                  <div className={`rounded-2xl px-4 py-3 text-center text-sm font-medium ${pct >= 0.8 ? "bg-amber-400/10 text-amber-600 dark:text-amber-400" : "bg-accent/10 text-accent-ink"}`}>
-                    Daily limit: <span className="font-bold">{formatMoney(dailyLimit, symbol)}/day</span> · {spendDaysLeft} spend day{spendDaysLeft === 1 ? "" : "s"} left
-                  </div>
-                )}
-                {/* today + pace */}
-                <div className="flex items-center justify-between rounded-2xl bg-gray-50 px-4 py-2.5 text-sm dark:bg-white/5">
-                  <span className="text-gray-500 dark:text-gray-400">
-                    Today <span className="font-mono font-semibold text-gray-900 dark:text-gray-50">{formatMoney(today, symbol)}</span>
-                  </span>
-                  {!isOver && (
-                    <span className="font-medium" style={{ color: paceDiff >= 0 ? "#5B8C5A" : "#F59E0B" }}>{paceText}</span>
-                  )}
-                </div>
-              </div>
-            </div>
-          </section>
-
-          {/* Stat tiles — filtered by the detail level in Settings → Advanced */}
-          <div className="mb-4 grid grid-cols-2 gap-3">
+          {/* Facts — filtered by the detail level in Settings → Advanced */}
+          <div className="mt-3 grid grid-cols-2 gap-3">
             {[
-              { lvl: 0, label: "Spent this week", value: fitMoney(spent, symbol),
-                sub: `${pctSpent}% · ${deltaText}`,
-                subColor: lwd.hasPrev && lwd.delta > 0 ? "#F59E0B" : "#9CA3AF" },
+              { lvl: 0, label: "Today", value: fitMoney(today, symbol),
+                sub: isOver ? undefined : paceText, subColor: paceDiff >= 0 ? GOOD : WARN },
+              { lvl: 0, label: `Spent, ${pctSpent}%`, value: fitMoney(spent, symbol),
+                sub: deltaText,
+                subColor: lwd.hasPrev && lwd.delta > 0 ? "var(--warn)" : "var(--mute)" },
               { lvl: 0, label: "Net saved", value: fitMoney(ledger.net, symbol),
-                sub: `${ledger.weeks} week${ledger.weeks === 1 ? "" : "s"} · see Saved`,
+                sub: `${ledger.weeks} week${ledger.weeks === 1 ? "" : "s"}`,
                 accent: ledger.net >= 0 ? undefined : DANGER,
-                subColor: ledger.net >= 0 ? "#5B8C5A" : DANGER,
-                onClick: () => setTab("saved") },
+                subColor: ledger.net >= 0 ? "var(--good)" : DANGER,
+                action: "View", onClick: () => openTab("saved") },
               { lvl: 1, label: "Spend days", value: `${spendDays} / wk`,
                 sub: hasDaysOverride ? "this week" : "default",
                 action: "Edit", onClick: () => { setDaysDraft(spendDays); setDaysOpen(true); } },
               { lvl: 1, label: "Projected end", value: fitMoney(projectedTotal, symbol),
                 sub: projOver > 0 ? `${fitMoney(projOver, symbol, 9)} over` : `${fitMoney(-projOver, symbol, 9)} under`,
-                subColor: projOver > 0 ? "#EF4444" : "#5B8C5A" },
+                subColor: projOver > 0 ? "var(--bad)" : "var(--good)" },
               { lvl: 1, label: "Avg / spend day", value: fitMoney(avg, symbol), sub: "this week" },
               { lvl: 1, label: "This month", value: fitMoney(month, symbol), sub: "all weeks" },
               { lvl: 1, label: "No-spend days", value: `${noSpend}`, sub: "this week" },
@@ -403,36 +423,38 @@ export default function Dashboard({
                 sub: big ? `${catById(big.categoryId)?.icon || "💸"} ${big.note || catById(big.categoryId)?.name || ""}` : "nothing yet" },
               { lvl: 2, label: "Pace", value: fitMoney(Math.abs(paceDiff), symbol),
                 sub: paceDiff >= 0 ? "under pace" : "over pace",
-                accent: paceDiff >= 0 ? "#5B8C5A" : "#F59E0B",
-                subColor: paceDiff >= 0 ? "#5B8C5A" : "#F59E0B" },
+                accent: paceDiff >= 0 ? "var(--good)" : "var(--warn)",
+                subColor: paceDiff >= 0 ? "var(--good)" : "var(--warn)" },
               { lvl: 2, label: "Purchases", value: `${weekTx.length}`,
                 sub: weekTx.length ? `avg ${fitMoney(Math.round(spent / weekTx.length), symbol, 9)}` : "none yet" },
+              ...(stk.current >= 1 ? [{ lvl: 0, label: "Under-budget streak", value: `🔥 ${stk.current} wk`,
+                sub: stk.longest > stk.current ? `best ${stk.longest}` : "your best yet" }] : []),
               { lvl: 2, label: "Best streak", value: `${stk.longest} wk`,
-                sub: stk.current ? `${stk.current} now` : "none now", subColor: "#5B8C5A" },
+                sub: stk.current ? `${stk.current} now` : "none now", subColor: "var(--good)" },
               { lvl: 2, label: "Week progress", value: `${Math.round((spendDaysUsed / spendDays) * 100)}%`,
                 sub: `${spendDaysLeft} spend day${spendDaysLeft === 1 ? "" : "s"} left` },
             ]
               .filter((t) => t.lvl <= detail)
-              .map((t) => <Tile key={t.label} {...t} />)}
+              .map((t) => <Fact key={t.label} {...t} />)}
           </div>
 
           {/* This week's categories, with the full view one tap away */}
-          <section className={`${card} mb-4 p-5`}>
+          <section className="sect">
             <div className="mb-1 flex items-baseline justify-between">
-              <h2 className="text-base font-bold text-gray-900 dark:text-gray-50">Expense by Category</h2>
+              <h2 className="text-[19px] font-semibold">Expense by Category</h2>
               {breakdown.top && (
                 <span className="text-xs font-medium text-gray-500 dark:text-gray-400">Top: {breakdown.top.icon} {breakdown.top.name}</span>
               )}
             </div>
             {trend && trend.pct != null && (
-              <p className="mb-3 text-xs font-medium" style={{ color: trend.pct > 0 ? "#F59E0B" : "#5B8C5A" }}>
+              <p className="mb-3 text-xs font-medium" style={{ color: trend.pct > 0 ? "var(--warn)" : "var(--good)" }}>
                 {trend.cat?.icon} {trend.cat?.name} {trend.pct >= 0 ? "↑" : "↓"}{Math.abs(trend.pct)}% vs 4-wk avg
               </p>
             )}
             {isEmpty ? (
               <div className="py-6 text-center">
                 <p className="text-sm text-gray-500 dark:text-gray-400">Nothing logged yet this week.</p>
-                <button onClick={onAdd} className="mt-4 inline-flex items-center gap-2 rounded-2xl bg-accent px-5 py-3 font-semibold text-on-accent active:scale-95">
+                <button onClick={onAdd} className="btn btn-go mt-4 inline-flex items-center gap-2 px-5 py-3 font-semibold">
                   <PlusIcon size={20} /> Add an expense
                 </button>
               </div>
@@ -440,8 +462,8 @@ export default function Dashboard({
               <>
                 <CategoryBreakdown breakdown={breakdown} symbol={symbol} />
                 <button
-                  onClick={() => setTab("categories")}
-                  className="mt-4 w-full rounded-2xl bg-gray-50 py-2.5 text-sm font-semibold text-accent-ink active:scale-[0.99] dark:bg-white/5"
+                  onClick={() => openTab("categories")}
+                  className="btn mt-5 w-full py-2.5 text-[15px] font-semibold"
                 >
                   See every category →
                 </button>
@@ -451,14 +473,14 @@ export default function Dashboard({
 
           {/* Last week recap + share — hidden at the Simple detail level */}
           {recap && detail >= LEVELS.standard && (
-            <section className={`${card} mb-4 p-5`}>
+            <section className="sect">
               <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-base font-bold text-gray-900 dark:text-gray-50">Last week recap</h2>
-                <button onClick={() => setShareOpen(true)} className="rounded-full bg-accent/10 px-3 py-1.5 text-xs font-semibold text-accent-ink active:scale-95">Share</button>
+                <h2 className="text-[19px] font-semibold">Last week recap</h2>
+                <button onClick={() => setShareOpen(true)} className="btn min-h-[40px] px-4 text-sm font-semibold">Share</button>
               </div>
               <p className="text-sm text-gray-600 dark:text-gray-300">
-                Spent <span className="font-mono font-semibold text-gray-900 dark:text-gray-50">{formatMoney(recap.spent, symbol)}</span> of {formatMoney(recap.allowance, symbol)} —{" "}
-                <span className="font-semibold" style={{ color: recap.over > 0 ? "#EF4444" : "#5B8C5A" }}>
+                Spent <span className="font-semibold text-gray-900 dark:text-gray-50">{formatMoney(recap.spent, symbol)}</span> of {formatMoney(recap.allowance, symbol)} —{" "}
+                <span className="font-semibold" style={{ color: recap.over > 0 ? "var(--bad)" : "var(--good)" }}>
                   {recap.over > 0 ? `${formatMoney(recap.over, symbol)} over` : `${formatMoney(-recap.over, symbol)} under 🌱`}
                 </span>
               </p>
@@ -469,10 +491,10 @@ export default function Dashboard({
           )}
 
           {/* Recent */}
-          <section className={`${card} p-5`}>
+          <section className="sect">
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-base font-bold text-gray-900 dark:text-gray-50">Recent</h2>
-              <button onClick={() => onViewAll?.()} className="text-sm font-semibold text-accent-ink active:opacity-70">View all</button>
+              <h2 className="text-[19px] font-semibold">Recent</h2>
+              <button onClick={() => onViewAll?.()} className="btn -my-2 min-h-[40px] px-4 text-sm font-semibold">View all</button>
             </div>
             {recent.length === 0 ? (
               <p className="py-4 text-center text-sm text-gray-500 dark:text-gray-400">No transactions yet.</p>
@@ -482,39 +504,51 @@ export default function Dashboard({
                   const c = catById(t.categoryId);
                   return (
                     <div key={t.id} className="flex items-center gap-3 py-2">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-lg" style={{ backgroundColor: (c?.color || "#888") + "22" }}>
+                      <div className="cat-ico" style={{ "--cat": c?.color || "#B9C3CC" }}>
                         {c?.icon || "💸"}
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold text-gray-900 dark:text-gray-50">{t.note || c?.name || "Expense"}</p>
                         <p className="text-xs text-gray-400">{c?.name || "Uncategorized"} · {formatTime(t.ts)}</p>
                       </div>
-                      <span className="shrink-0 font-mono text-sm font-semibold tabular-nums text-gray-900 dark:text-gray-50">-{formatMoney(t.amount, symbol)}</span>
+                      <span className="shrink-0 text-sm font-semibold tabular-nums text-gray-900 dark:text-gray-50">{formatMoney(t.amount, symbol)}</span>
                     </div>
                   );
                 })}
               </div>
             )}
           </section>
-        </>
+        </div>
       )}
 
       {tab === "categories" && (
-        <>
+        <div className="stagger">
+          <Display label={`Spent, ${bounds.label}`} cents={catStats.total} status={<SyncStatus sync={sync} />} sub={{ symbol, text: budgetLine }}>
+            {catStats.rows.length > 0 && (
+              <div className="space-y-4">
+                {catStats.rows.map((c) => (
+                  <div key={c.categoryId}>
+                    <div className="mb-1 flex items-baseline justify-between gap-3">
+                      <span className="min-w-0 truncate font-semibold">{c.icon} {c.name}</span>
+                      <span className="shrink-0 font-bold">
+                        {fitMoney(c.amount, symbol, 11)}
+                        <span className="ml-2 text-sm font-medium text-mute">{Math.round(c.pct * 100)}%</span>
+                      </span>
+                    </div>
+                    <div
+                      className="cat-mark h-3 rounded-full"
+                      style={{ width: `${Math.max((c.amount / catStats.rows[0].amount) * 100, 1.5)}%`, "--cat": c.color }}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+          </Display>
           <RangeTabs mode={mode} setMode={setMode} />
 
-          <section className={`${card} mb-4 p-5`}>
-            <div className="mb-1 flex items-baseline justify-between gap-2">
-              <h2 className="text-base font-bold text-gray-900 dark:text-gray-50">Where it goes</h2>
-              <span className="shrink-0 font-mono text-sm font-medium text-gray-500 dark:text-gray-400">
-                {formatMoney(catStats.total, symbol)}
-              </span>
-            </div>
-            <p className="mb-4 text-xs text-gray-500 dark:text-gray-400">
-              {bounds.label} · {rangeOver > 0
-                ? `${formatMoney(rangeOver, symbol)} over a ${formatMoney(rangeBudget, symbol)} budget`
-                : `${formatMoney(-rangeOver, symbol)} under a ${formatMoney(rangeBudget, symbol)} budget`}
-            </p>
+          <section className="sect">
+            <h2 className="mb-1 text-[19px] font-semibold">Purchase by purchase</h2>
+            <p className="mb-2 text-sm text-mute">How often you buy, and what one costs · {bounds.label}</p>
             <CategoryDetail
               stats={catStats}
               series={settings.showSparklines === false ? null : catSeries.series}
@@ -524,11 +558,11 @@ export default function Dashboard({
           </section>
 
           {trend && trend.pct != null && (
-            <section className={`${card} mb-4 p-5`}>
-              <h2 className="mb-1 text-base font-bold text-gray-900 dark:text-gray-50">Watch this one</h2>
+            <section className="sect">
+              <h2 className="mb-1 text-[19px] font-semibold">Watch this one</h2>
               <p className="text-sm text-gray-600 dark:text-gray-300">
                 {trend.cat?.icon} <span className="font-semibold">{trend.cat?.name}</span> is{" "}
-                <span className="font-semibold" style={{ color: trend.pct > 0 ? "#D97706" : "#5B8C5A" }}>
+                <span className="font-semibold" style={{ color: trend.pct > 0 ? "var(--warn)" : "var(--good)" }}>
                   {Math.abs(trend.pct)}% {trend.pct >= 0 ? "above" : "below"}
                 </span>{" "}
                 its 4-week average — {formatMoney(trend.thisAmt, symbol)} this week vs{" "}
@@ -538,8 +572,8 @@ export default function Dashboard({
           )}
 
           {/* How the split has been moving, not just what it is today */}
-          <section className={`${card} mb-4 p-5`}>
-            <h2 className="text-base font-bold text-gray-900 dark:text-gray-50">Mix over time</h2>
+          <section className="sect">
+            <h2 className="text-[19px] font-semibold">Mix over time</h2>
             <p className="mb-4 text-xs text-gray-500 dark:text-gray-400">
               Each bar is one {mix.label.includes("day") ? "day" : mix.label.includes("month") ? "month" : "week"},
               split by category · tap to read it
@@ -548,8 +582,8 @@ export default function Dashboard({
           </section>
 
           {/* Against the previous equal-length period */}
-          <section className={`${card} mb-4 p-5`}>
-            <h2 className="text-base font-bold text-gray-900 dark:text-gray-50">
+          <section className="sect">
+            <h2 className="text-[19px] font-semibold">
               Compared with before
             </h2>
             <p className="mb-4 text-xs text-gray-500 dark:text-gray-400">
@@ -560,15 +594,15 @@ export default function Dashboard({
 
           {/* The actual purchases behind the totals */}
           {purchases.length > 0 && (
-            <section className={`${card} mb-4 p-5`}>
-              <h2 className="text-base font-bold text-gray-900 dark:text-gray-50">Biggest purchases</h2>
+            <section className="sect">
+              <h2 className="text-[19px] font-semibold">Biggest purchases</h2>
               <p className="mb-4 text-xs text-gray-500 dark:text-gray-400">{bounds.label}</p>
               <div className="space-y-1">
                 {purchases.map((pp) => (
                   <div key={pp.id} className="flex items-center gap-3 py-1.5">
                     <div
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-base"
-                      style={{ backgroundColor: pp.color + "22" }}
+                      className="cat-ico"
+                      style={{ "--cat": pp.color }}
                     >
                       {pp.icon}
                     </div>
@@ -580,7 +614,7 @@ export default function Dashboard({
                         {pp.name} · {shortDay(pp.ts)}
                       </p>
                     </div>
-                    <span className="shrink-0 font-mono text-sm font-semibold tabular-nums text-gray-900 dark:text-gray-50">
+                    <span className="shrink-0 text-sm font-semibold tabular-nums text-gray-900 dark:text-gray-50">
                       {fitMoney(pp.amount, symbol, 10)}
                     </span>
                   </div>
@@ -588,39 +622,34 @@ export default function Dashboard({
               </div>
             </section>
           )}
-        </>
+        </div>
       )}
 
       {tab === "trends" && (
-        <>
-          <RangeTabs mode={mode} setMode={setMode} />
-
-          {/* Spending over time */}
-          <section className={`${card} mb-4 p-5`}>
-            <div className="mb-1 flex items-baseline justify-between">
-              <h2 className="text-base font-bold text-gray-900 dark:text-gray-50">Spending over time</h2>
-              <span className="font-mono text-sm font-medium text-gray-500 dark:text-gray-400">{formatMoney(rangeTotal, symbol)}</span>
+        <div className="stagger">
+          <Display label={`Spent, ${bounds.label}`} cents={rangeTotal} status={<SyncStatus sync={sync} />} sub={{ symbol, text: budgetLine }}>
+            <div>
+              <HistoryChart data={history} symbol={symbol} />
             </div>
-            <p className="mb-4 text-xs text-gray-500 dark:text-gray-400">Tap a bar to read it.</p>
-            <HistoryChart data={history} symbol={symbol} />
-            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-gray-500 dark:text-gray-400">
-              <span className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-sm bg-[#5B8C5A]" /> within budget</span>
-              <span className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: DANGER }} /> over budget</span>
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-mute">
+              <span className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-full" style={{ backgroundColor: "var(--bar)" }} /> within budget</span>
+              <span className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-full" style={{ backgroundColor: DANGER }} /> over budget</span>
               <span className="flex items-center gap-1.5">
-                <svg width="14" height="6" aria-hidden="true"><line x1="0" y1="3" x2="14" y2="3" stroke={DANGER} strokeWidth="1.5" strokeDasharray="2 3" /></svg>
-                that period's budget
+                <svg width="16" height="6" aria-hidden="true"><line x1="0" y1="3" x2="16" y2="3" stroke="var(--mute)" strokeWidth="2" strokeDasharray="4 3" /></svg>
+                budget
               </span>
             </div>
-          </section>
+          </Display>
+          <RangeTabs mode={mode} setMode={setMode} />
 
           {/* Spend by day — avg per weekday, over the selected range */}
-          <section className={`${card} mb-4 p-5`}>
-            <h2 className="mb-1 text-base font-bold text-gray-900 dark:text-gray-50">Spend by day</h2>
+          <section className="sect">
+            <h2 className="mb-1 text-[19px] font-semibold">Spend by day</h2>
             <p className="mb-3 text-xs text-gray-500 dark:text-gray-400">
               Average of the days you actually spent · {bounds.label}
             </p>
             {heat.rows.length < 2 ? (
-              <div className="rounded-2xl bg-gray-50 px-4 py-6 text-center text-sm text-gray-500 dark:bg-white/5 dark:text-gray-400">
+              <div className="rounded-2xl px-4 py-6 text-center text-sm text-gray-500 dark:text-gray-400">
                 Keep logging across more days — your weekly pattern shows up here.
               </div>
             ) : (
@@ -636,21 +665,21 @@ export default function Dashboard({
                         className="flex h-full min-w-0 flex-1 flex-col items-center justify-end"
                       >
                         <span
-                          className="mb-1 whitespace-nowrap font-mono text-[10px] font-semibold tabular-nums"
-                          style={{ color: isMax ? "#D97706" : "#5E6E63" }}
+                          className="mb-1 whitespace-nowrap text-[11px] font-semibold"
+                          style={{ color: isMax ? "var(--ink)" : "var(--mute)" }}
                         >
                           {fitMoney(r.avg, symbol, heat.rows.length > 5 ? 6 : 8)}
                         </span>
-                        <div className="w-full rounded-t-md transition-all duration-500" style={{
+                        <div className="bar-in w-full rounded-[10px]" style={{
                           height: `${Math.max(h, 8)}%`,
-                          backgroundColor: isMax ? "#F59E0B" : "#5B8C5A",
+                          backgroundColor: isMax ? "var(--bar)" : "var(--bar-quiet)",
                         }} />
                         <span className="mt-1.5 text-[11px] font-semibold text-gray-500 dark:text-gray-400">{r.label}</span>
                       </div>
                     );
                   })}
                 </div>
-                <p className="mt-2 font-mono text-xs text-gray-500 dark:text-gray-400">
+                <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
                   {heat.spendingDays} spending day{heat.spendingDays === 1 ? "" : "s"} ·
                   {" "}days with nothing logged are left out
                 </p>
@@ -659,40 +688,40 @@ export default function Dashboard({
           </section>
 
           {/* Time of day */}
-          <section className={`${card} mb-4 p-5`}>
-            <h2 className="mb-1 text-base font-bold text-gray-900 dark:text-gray-50">Time of day</h2>
+          <section className="sect">
+            <h2 className="mb-1 text-[19px] font-semibold">Time of day</h2>
             <p className="mb-4 text-xs text-gray-500 dark:text-gray-400">
               When money leaves · {bounds.label}
             </p>
             <TimeOfDayChart data={tod} symbol={symbol} />
           </section>
 
-          {/* Range summary — bare tiles, not a card inside a card */}
-          <section>
-            <h2 className="mb-3 px-1 text-base font-bold text-gray-900 dark:text-gray-50">This range at a glance</h2>
+          {/* Range summary */}
+          <section className="mt-6">
+            <h2 className="mb-3 px-1 text-[19px] font-semibold">This range at a glance</h2>
             <div className="grid grid-cols-2 gap-3">
-              <Tile label="Total spent" value={fitMoney(rangeTotal, symbol)} sub={bounds.label} />
-              <Tile label="Budgeted" value={fitMoney(rangeBudget, symbol)} sub={bounds.label} />
-              <Tile label={rangeOver > 0 ? "Over by" : "Under by"} value={fitMoney(Math.abs(rangeOver), symbol)}
-                accent={rangeOver > 0 ? DANGER : "#5B8C5A"} sub="vs budget" />
-              <Tile label="Purchases" value={`${catStats.count}`}
+              <Fact label="Total spent" value={fitMoney(rangeTotal, symbol)} sub={bounds.label} />
+              <Fact label="Budgeted" value={fitMoney(rangeBudget, symbol)} sub={bounds.label} />
+              <Fact label={rangeOver > 0 ? "Over by" : "Under by"} value={fitMoney(Math.abs(rangeOver), symbol)}
+                accent={rangeOver > 0 ? DANGER : "var(--good)"} sub="vs budget" />
+              <Fact label="Purchases" value={`${catStats.count}`}
                 sub={catStats.count ? `avg ${fitMoney(Math.round(catStats.total / catStats.count), symbol, 9)}` : "none yet"} />
             </div>
           </section>
-        </>
+        </div>
       )}
 
       {tab === "saved" && (
-        <>
-          <RangeTabs mode={mode} setMode={setMode} />
+        <div className="stagger">
           <SavingsView
+            rangeTabs={<RangeTabs mode={mode} setMode={setMode} />}
+            status={<SyncStatus sync={sync} />}
             ledger={ledger}
             rangeRows={ledgerRows}
             rangeLabel={bounds.label}
             symbol={symbol}
-            card={card}
           />
-        </>
+        </div>
       )}
 
       {/* Share options, shown before the system share sheet */}
@@ -706,14 +735,14 @@ export default function Dashboard({
           <p className="mb-3 text-sm text-gray-600 dark:text-gray-300">
             Set a one-off allowance for this week. Other weeks keep the default of {formatMoney(settings.weeklyAllowance, symbol)}.
           </p>
-          <div className="flex items-center rounded-xl border border-gray-200 bg-white px-3 dark:border-gray-700 dark:bg-gray-950">
+          <div className="field flex items-center px-3">
             <span className="text-gray-400">{symbol}</span>
             <input autoFocus type="text" inputMode="decimal" value={draft} onChange={(e) => setDraft(e.target.value)}
-              className="w-full bg-transparent px-2 py-3 text-right font-mono text-lg font-semibold tabular-nums text-gray-900 focus:outline-none dark:text-gray-50" />
+              className="w-full bg-transparent px-2 py-3 text-right text-lg font-semibold tabular-nums text-gray-900 focus:outline-none dark:text-gray-50" />
           </div>
           <div className="mt-4 space-y-2">
             <button onClick={() => { onSetWeekAllowance(curKey, parseAmount(draft)); setAdjustOpen(false); }}
-              className="w-full rounded-2xl bg-accent py-3.5 text-base font-semibold text-on-accent active:scale-[0.99]">Save this week's budget</button>
+              className="btn btn-go w-full py-3.5 text-base font-semibold">Save this week's budget</button>
             {hasOverride && (
               <button onClick={() => { onSetWeekAllowance(curKey, null); setAdjustOpen(false); }}
                 className="w-full rounded-2xl py-3 text-base font-medium text-gray-500 dark:text-gray-400">Reset to default</button>
@@ -729,16 +758,16 @@ export default function Dashboard({
             How many days will you actually spend this week? Your daily limit splits the remaining budget across the days left. Default ({defaultSpendDays}/week) is in Settings.
           </p>
           <div className="flex items-center justify-center gap-6">
-            <button onClick={() => setDaysDraft((dd) => Math.max(1, dd - 1))} className="flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 text-2xl font-bold text-gray-700 active:scale-95 dark:bg-gray-800 dark:text-gray-100">−</button>
+            <button onClick={() => setDaysDraft((dd) => Math.max(1, dd - 1))} className="btn flex h-12 w-12 items-center justify-center text-2xl font-bold">−</button>
             <div className="w-16 text-center">
               <div className="text-4xl font-extrabold tracking-tight text-gray-900 dark:text-gray-50">{daysDraft}</div>
               <div className="text-xs text-gray-400">days</div>
             </div>
-            <button onClick={() => setDaysDraft((dd) => Math.min(7, dd + 1))} className="flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 text-2xl font-bold text-gray-700 active:scale-95 dark:bg-gray-800 dark:text-gray-100">+</button>
+            <button onClick={() => setDaysDraft((dd) => Math.min(7, dd + 1))} className="btn flex h-12 w-12 items-center justify-center text-2xl font-bold">+</button>
           </div>
           <div className="mt-5 space-y-2">
             <button onClick={() => { onSetWeekSpendDays(curKey, daysDraft); setDaysOpen(false); }}
-              className="w-full rounded-2xl bg-accent py-3.5 text-base font-semibold text-on-accent active:scale-[0.99]">Save for this week</button>
+              className="btn btn-go w-full py-3.5 text-base font-semibold">Save for this week</button>
             {hasDaysOverride && (
               <button onClick={() => { onSetWeekSpendDays(curKey, null); setDaysOpen(false); }}
                 className="w-full rounded-2xl py-3 text-base font-medium text-gray-500 dark:text-gray-400">Use default ({defaultSpendDays})</button>

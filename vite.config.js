@@ -24,7 +24,7 @@ function precacheSW() {
       };
       walk(dist);
       const precache = files.filter((f) =>
-        /\.(html|js|css|webmanifest|json|png|ico|svg)$/.test(f)
+        /\.(html|js|css|webmanifest|json|png|ico|svg|woff2)$/.test(f)
       );
 
       // Strip Vite's `crossorigin` from the entry <script>/<link> tags. It's

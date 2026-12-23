@@ -59,3 +59,12 @@ export function HelpIcon({ size = 24 }) {
     </svg>
   );
 }
+
+export function DeleteIcon({ size = 24 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" {...base}>
+      <path d="M9.2 5.5h9.3a2.5 2.5 0 0 1 2.5 2.5v8a2.5 2.5 0 0 1-2.5 2.5H9.2a2.5 2.5 0 0 1-1.9-.9L3 12l4.3-5.6a2.5 2.5 0 0 1 1.9-.9Z" />
+      <path d="m11.5 9.5 5 5M16.5 9.5l-5 5" />
+    </svg>
+  );
+}

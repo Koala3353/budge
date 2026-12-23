@@ -6,9 +6,10 @@ import { useEffect, useRef, useState } from "react";
  * "Saved" confirmation, and a persistent "Offline" when a push failed — in
  * which case the change is still safe locally and will sync on reconnect.
  *
+ * `inherit` takes the surrounding text colour (for the bright hero card).
  * `sync` comes from App: "idle" | "saving" | "saved" | "error".
  */
-export default function SyncStatus({ sync }) {
+export default function SyncStatus({ sync, inherit = false }) {
   const prev = useRef(sync);
   const [savedVisible, setSavedVisible] = useState(false);
 
@@ -24,25 +25,25 @@ export default function SyncStatus({ sync }) {
 
   let dot, label, cls, pulse;
   if (sync === "saving") {
-    dot = "#9CA3AF"; label = "Saving…"; cls = "text-gray-400"; pulse = true;
+    dot = "var(--mute)"; label = "Saving…"; cls = "text-mute"; pulse = true;
   } else if (sync === "error") {
-    dot = "#F59E0B"; label = "Offline"; cls = "text-amber-500 dark:text-amber-400";
+    dot = "var(--warn)"; label = "Offline"; cls = "text-warn";
   } else if (sync === "saved" && savedVisible) {
-    dot = "#5B8C5A"; label = "Saved"; cls = "text-accent-ink";
+    dot = "var(--good)"; label = "Saved"; cls = "text-good";
   } else {
     return null; // idle / long-since-synced → show nothing
   }
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 text-xs font-medium ${cls}`}
+      className={`inline-flex items-center gap-1.5 text-xs font-medium ${inherit ? "" : cls}`}
       role="status"
       aria-live="polite"
       title={sync === "error" ? "Offline — your changes are saved and will sync when you reconnect" : label}
     >
       <span
         className={`h-1.5 w-1.5 shrink-0 rounded-full ${pulse ? "animate-pulse" : ""}`}
-        style={{ backgroundColor: dot }}
+        style={{ backgroundColor: inherit ? "currentColor" : dot }}
       />
       {label}
     </span>

@@ -1,7 +1,8 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import BottomNav from "./BottomNav.jsx";
 import InstallPrompt from "./InstallPrompt.jsx";
 import Welcome from "./Welcome.jsx";
+import { withDisplayColors } from "./catColors.js";
 import { DEFAULT_CATEGORIES, DEFAULT_SETTINGS } from "./seed.js";
 import {
   genHash,
@@ -57,7 +58,7 @@ if (getStoredHash()) prefetchScreens();
 
 const Spinner = () => (
   <div className="flex min-h-screen items-center justify-center">
-    <div className="h-8 w-8 animate-spin rounded-full border-2 border-accent border-t-transparent" />
+    <div className="h-8 w-8 animate-spin rounded-full border-2 border-gray-900 border-t-transparent dark:border-white dark:border-t-transparent" />
   </div>
 );
 
@@ -594,6 +595,16 @@ export default function App() {
     input.click();
   }
 
+  // Every screen opens at its top, not at the last one's scroll position.
+  // Braces matter: newer Chrome returns a promise from scrollTo, and React
+  // would try to call it as the effect's clean-up.
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [view]);
+
+  // Screens draw these; the saved data keeps whatever colours it has.
+  const shownCategories = useMemo(() => withDisplayColors(categories), [categories]);
+
   // --- Gates ---
   if (status === "auth") {
     return <Welcome onSignIn={signIn} onCreate={createAccount} error={authError} />;
@@ -603,7 +614,7 @@ export default function App() {
       <div className="flex min-h-screen items-center justify-center px-6 text-center">
         {status === "loading" ? (
           <div className="flex flex-col items-center gap-3 text-gray-500 dark:text-gray-400">
-            <div className="h-8 w-8 animate-spin rounded-full border-2 border-accent border-t-transparent" />
+            <div className="h-8 w-8 animate-spin rounded-full border-2 border-gray-900 border-t-transparent dark:border-white dark:border-t-transparent" />
             <p className="text-sm">Loading your budget…</p>
           </div>
         ) : (
@@ -614,7 +625,7 @@ export default function App() {
             </p>
             <button
               onClick={() => hash && hydrate(hash)}
-              className="rounded-2xl bg-accent px-5 py-3 font-semibold text-on-accent active:scale-95"
+              className="btn btn-go px-5 py-3 font-semibold"
             >
               Retry
             </button>
@@ -630,7 +641,7 @@ export default function App() {
         <Suspense fallback={<Spinner />}>
         {view === "add" && (
           <QuickAdd
-            categories={categories}
+            categories={shownCategories}
             transactions={transactions}
             settings={settings}
             weekOverrides={weekOverrides}
@@ -641,7 +652,7 @@ export default function App() {
         )}
         {view === "dashboard" && (
           <Dashboard
-            categories={categories}
+            categories={shownCategories}
             transactions={transactions}
             settings={settings}
             weekOverrides={weekOverrides}
@@ -655,7 +666,7 @@ export default function App() {
         )}
         {view === "history" && (
           <History
-            categories={categories}
+            categories={shownCategories}
             transactions={transactions}
             settings={settings}
             onSave={updateTransaction}
@@ -664,7 +675,7 @@ export default function App() {
         )}
         {view === "settings" && (
           <Settings
-            categories={categories}
+            categories={shownCategories}
             settings={settings}
             hash={hash}
             sync={sync}
@@ -685,7 +696,7 @@ export default function App() {
       </div>
 
       <BottomNav view={view === "admin" ? "help" : view} onChange={setView} />
-      <InstallPrompt />
+      <InstallPrompt hidden={view === "add"} />
     </div>
   );
 }

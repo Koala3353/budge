@@ -1,8 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 
-const card =
-  "surface"; // solid card: hairline edge + soft layered shadow (index.css)
-
 function Chevron({ open }) {
   return (
     <svg
@@ -25,19 +22,19 @@ function Chevron({ open }) {
 function Topic({ id, title, hint, openId, setOpenId, children }) {
   const open = openId === id;
   return (
-    <div className={`${card} overflow-hidden`}>
+    <div className="card mt-2.5 px-5">
       <button
         onClick={() => setOpenId(open ? null : id)}
-        className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left active:bg-gray-50 dark:active:bg-gray-800/40"
+        className="flex w-full items-center justify-between gap-3 py-4 text-left active:opacity-60"
       >
         <span className="min-w-0">
-          <span className="block font-semibold text-gray-900 dark:text-gray-50">{title}</span>
-          <span className="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">{hint}</span>
+          <span className="block text-[17px] font-semibold tracking-tight">{title}</span>
+          <span className="mt-0.5 block text-sm text-mute">{hint}</span>
         </span>
         <Chevron open={open} />
       </button>
       {open && (
-        <div className="space-y-3 px-5 pb-5 text-sm leading-relaxed text-gray-600 dark:text-gray-300">
+        <div className="space-y-3 pb-5 text-[15px] leading-relaxed text-gray-600 dark:text-gray-300">
           {children}
         </div>
       )}
@@ -90,10 +87,10 @@ export default function Help({ onOpenAdmin }) {
   const secretTap = useSecretTaps(onOpenAdmin);
 
   return (
-    <div className="min-h-full space-y-3 px-4 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-4">
-      <header className="mb-1">
-        <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-gray-50">Help</h1>
-        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+    <div className="min-h-full px-4 pb-4">
+      <header className="pt-[calc(1.5rem+env(safe-area-inset-top))] pb-2 mb-1">
+        <h1 className="text-[40px] font-semibold">Help</h1>
+        <p className="mt-1 text-[15px] text-mute">
           Everything budge· can do. Tap a topic to open it.
         </p>
       </header>
@@ -124,7 +121,7 @@ export default function Help({ onOpenAdmin }) {
 
       <Topic id="tabs" title="Finding your way around" hint="The four dashboard tabs" {...props}>
         <p>The Dashboard is split into four tabs so no single page runs long:</p>
-        <Term name="Overview">this week — the ring, your daily limit, and the tiles. Where you check in day to day.</Term>
+        <Term name="Overview">this week — what's left, your daily limit, and each day so far. Where you check in day to day.</Term>
         <Term name="Categories">where the money goes, over whichever period you pick.</Term>
         <Term name="Trends">spending over time, by weekday, and by time of day.</Term>
         <Term name="Saved">whether you're actually up or down overall.</Term>
@@ -168,8 +165,8 @@ export default function Help({ onOpenAdmin }) {
         </p>
         <p>
           Set your <b>defaults</b> in <b>Settings</b>. To change just one week without touching your
-          defaults, use the <b>Dashboard</b>: <b>Adjust</b> (above the ring) overrides that week's
-          budget, and the <b>Spend days</b> tile's <b>Edit</b> overrides that week's spend days.
+          defaults, use the <b>Dashboard</b>: the <b>−</b> and <b>+</b> keys, or <b>Adjust</b> to type an amount, override that week's
+          budget, and the <b>Spend days</b> row's <b>Edit</b> overrides that week's spend days.
         </p>
         <p>
           Adjusted weeks show a small “adjusted / this week” tag, and everything returns to your
@@ -180,7 +177,7 @@ export default function Help({ onOpenAdmin }) {
       <Topic id="terms" title="Dashboard terms, explained" hint="What each number means" {...props}>
         <Term name="This Week · Resets [day]">your current budget week; it restarts on the day you choose.</Term>
         <Term name="Budget">the allowance for this week (shows “adjusted” if you overrode it).</Term>
-        <Term name="Left / over budget">what's remaining — the big number in the ring.</Term>
+        <Term name="Left / over budget">what's remaining — the big number at the top of the Dashboard.</Term>
         <Term name="Daily limit">how much you can spend per remaining spend day and still stay on budget.</Term>
         <Term name="spend days left">spend days still remaining this week.</Term>
         <Term name="Today">the total you've logged so far today.</Term>
@@ -198,7 +195,7 @@ export default function Help({ onOpenAdmin }) {
         <Term name="Spend by day">your average spend for each weekday, over the selected range. By default only days you actually spent on count, and a weekday you never spend on is left out entirely.</Term>
         <Term name="Time of day">when money leaves — morning, midday, afternoon or evening. A purchase after midnight counts toward the evening before.</Term>
         <Term name="Spending over time">a bar per day, week or month, with a dashed line showing that period's own budget — not this week's.</Term>
-        <Term name="Pace / Purchases / Best streak / Week progress">extra tiles that appear at the Detailed level (Settings → Advanced).</Term>
+        <Term name="Pace / Purchases / Best streak / Week progress">extra rows that appear at the Detailed level (Settings → Advanced).</Term>
       </Topic>
 
       <Topic id="math" title="How the numbers are calculated" hint="For the curious" {...props}>
@@ -221,14 +218,13 @@ export default function Help({ onOpenAdmin }) {
           doesn't match how you actually live.
         </p>
         <p>
-          <b>Settings → Appearance</b> picks a colour theme (Graphite, Matcha, Pandan, Dagat, Tinta or
-          Ube) and light, dark, or System (follow your device). Both are saved on each device separately.
-          Themes change buttons, tabs and the ring while you're on track; green, amber and red always mean
-          under, close to and over budget.
+          <b>Settings → Appearance</b> switches between light, dark, and System (follow your device). It's
+          saved on each device separately. The big card on Overview changes colour with your week: green is
+          on track, amber is over pace, red is over budget. The label in its corner says the same.
         </p>
         <Term name="Dashboard detail">
-          <b>Simple</b> keeps the ring, what you've spent and where it went. <b>Standard</b> is the
-          full set of tiles. <b>Detailed</b> adds pace, purchase count, best streak and week progress.
+          <b>Simple</b> keeps the main card, what you've spent and where it went. <b>Standard</b> is the
+          full list of facts. <b>Detailed</b> adds pace, purchase count, best streak and week progress.
         </Term>
         <Term name="Count days with no spending">
           off by default. Leave it off if a ₱0 day usually means no classes — counting those days

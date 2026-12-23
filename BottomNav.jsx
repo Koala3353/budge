@@ -10,10 +10,9 @@ const TABS = [
 ];
 
 /**
- * Floating glass tab bar. A pill that hovers above the content (which scrolls
- * underneath and shows through the blur), clear of the home indicator. The
- * active tab is marked by a capsule that slides between slots on a transform,
- * so moving between tabs reads as one object travelling, not two lighting up.
+ * Floating glass tab bar, clear of the home indicator. Add is a green disc;
+ * the active tab is marked by a capsule that slides between slots on a
+ * transform, so moving between tabs reads as one object travelling.
  */
 export default function BottomNav({ view, onChange }) {
   const index = TABS.findIndex((t) => t.key === view);
@@ -25,13 +24,27 @@ export default function BottomNav({ view, onChange }) {
       className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex justify-center px-4
                  pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
     >
-      <div className="glass pointer-events-auto relative flex w-full max-w-[26rem] items-stretch rounded-full p-1.5">
+      <span
+        aria-hidden="true"
+        className="absolute inset-x-0 bottom-0 h-[calc(4.75rem+env(safe-area-inset-bottom))]"
+        style={{ background: "linear-gradient(to top, var(--page) 10%, transparent)" }}
+      />
+      <div
+        className="pointer-events-auto relative flex w-full max-w-[26rem] items-stretch rounded-full p-[5px]"
+        style={{
+          backgroundColor: "var(--nav)",
+          boxShadow: "var(--shadow-nav)",
+          backdropFilter: "blur(24px) saturate(1.8)",
+          WebkitBackdropFilter: "blur(24px) saturate(1.8)",
+        }}
+      >
         {/* Sliding active capsule: one slot wide, moved by transform only. */}
         <span
           aria-hidden="true"
-          className="absolute inset-y-1.5 left-1.5 rounded-full bg-gray-900/[0.06] transition-[transform,opacity] duration-[250ms] ease-out dark:bg-white/10"
+          className="absolute inset-y-[5px] left-[5px] rounded-full transition-[transform,opacity] duration-[380ms] ease-out"
           style={{
-            width: "calc((100% - 0.75rem) / 5)",
+            backgroundColor: "var(--fill)",
+            width: "calc((100% - 10px) / 5)",
             transform: `translateX(${Math.max(index, 0) * 100}%)`,
             opacity: index < 0 || onAdd ? 0 : 1,
           }}
@@ -48,8 +61,7 @@ export default function BottomNav({ view, onChange }) {
                 className="relative flex flex-1 items-center justify-center"
               >
                 <span
-                  className={`flex h-12 w-12 items-center justify-center rounded-full text-on-accent shadow-float
-                    active:scale-95 ${active ? "bg-accent-press" : "bg-accent"}`}
+                  className={`flex h-[52px] w-[52px] items-center justify-center rounded-full bg-accent text-on-accent active:scale-90`}
                 >
                   <Icon size={26} />
                 </span>
@@ -62,10 +74,10 @@ export default function BottomNav({ view, onChange }) {
               onClick={() => onChange(key)}
               aria-current={active ? "page" : undefined}
               className={`relative flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-full active:scale-95
-                ${active ? "text-accent-ink" : "text-gray-500 dark:text-gray-400"}`}
+                ${active ? "" : "text-mute"}`}
             >
               <Icon size={22} />
-              <span className={`text-[10px] leading-none ${active ? "font-semibold" : "font-medium"}`}>{label}</span>
+              <span className={`text-[clamp(10px,3vw,12px)] font-medium leading-none tracking-[-0.01em]`}>{label}</span>
             </button>
           );
         })}

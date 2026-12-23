@@ -83,11 +83,12 @@ export function buildShareText(data, opts, symbol) {
 
 // --- image card ------------------------------------------------------------
 
-const BG = "#0A0F0C";
-const INK = "#F4F7F2";
-const MUTED = "#8FA194";
-const MATCHA = "#7BA87A";
-const DANGER = "#EF4444";
+const BG = "#4BE595"; // over budget: coral, below
+const BG_OVER = "#FF9A8B";
+const INK = "#06150D";
+const MUTED = "rgba(6, 21, 13, 0.78)";
+const GOOD = "#06150D";
+const DANGER = "#06150D";
 const W = 1080;
 const PAD = 88;
 
@@ -113,20 +114,20 @@ function paint(ctx, data, opts, symbol, measure, offset = 0) {
 
   // Header
   text(opts.showDates ? `Last week · ${dateRangeLabel(recap)}` : "Last week", {
-    font: "600 34px Inter, Arial, sans-serif",
-    fill: MATCHA,
+    font: "600 34px Geist, Arial, sans-serif",
+    fill: GOOD,
   });
 
   // Headline amount
   text(formatMoney(recap.spent, symbol), {
-    font: "700 156px Inter, Arial, sans-serif",
+    font: "700 156px Geist, Arial, sans-serif",
     fill: INK,
     dy: 190,
   });
 
   if (opts.showBudget) {
     text(`of ${formatMoney(recap.allowance, symbol)} budget`, {
-      font: "400 46px Inter, Arial, sans-serif",
+      font: "400 46px Geist, Arial, sans-serif",
       fill: MUTED,
       dy: 74,
     });
@@ -134,13 +135,13 @@ function paint(ctx, data, opts, symbol, measure, offset = 0) {
       over
         ? `${formatMoney(recap.over, symbol)} over`
         : `${formatMoney(-recap.over, symbol)} left over`,
-      { font: "700 68px Inter, Arial, sans-serif", fill: over ? DANGER : MATCHA, dy: 106 }
+      { font: "700 68px Geist, Arial, sans-serif", fill: over ? DANGER : GOOD, dy: 106 }
     );
   }
 
   if (opts.showStreak && streak >= 1) {
     text(`${streak} week${streak === 1 ? "" : "s"} under budget in a row`, {
-      font: "500 40px Inter, Arial, sans-serif",
+      font: "500 40px Geist, Arial, sans-serif",
       fill: MUTED,
       dy: 84,
     });
@@ -150,14 +151,14 @@ function paint(ctx, data, opts, symbol, measure, offset = 0) {
     if (!rows.length) return;
     y += 96;
     if (!measure) {
-      ctx.fillStyle = "#243029";
+      ctx.fillStyle = "rgba(6, 21, 13, 0.18)";
       ctx.fillRect(PAD, y - 34, W - PAD * 2, 3);
     }
-    text(title, { font: "600 36px Inter, Arial, sans-serif", fill: MUTED, dy: 30 });
+    text(title, { font: "600 36px Geist, Arial, sans-serif", fill: MUTED, dy: 30 });
     for (const r of rows.slice(0, 5)) {
       y += 66;
       if (!measure) {
-        ctx.font = "500 44px Inter, Arial, sans-serif";
+        ctx.font = "500 44px Geist, Arial, sans-serif";
         ctx.fillStyle = INK;
         ctx.fillText(r.left, PAD, y);
         ctx.fillStyle = MUTED;
@@ -199,7 +200,7 @@ export function drawShareCard(canvas, data, opts, symbol) {
   canvas.width = W;
   canvas.height = height;
   const ctx = canvas.getContext("2d");
-  ctx.fillStyle = BG;
+  ctx.fillStyle = data.recap.over > 0 && opts.showBudget ? BG_OVER : BG;
   ctx.fillRect(0, 0, W, height);
   paint(ctx, data, opts, symbol, false, offset);
   return canvas;

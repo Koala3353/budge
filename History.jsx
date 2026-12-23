@@ -26,37 +26,41 @@ export default function History({ categories, transactions, settings, onSave, on
   const groups = groupByDay(transactions);
 
   return (
-    <div className="min-h-full px-4 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-4">
-      <h1 className="mb-4 text-2xl font-bold tracking-tight text-gray-900 dark:text-gray-50">
-        History
-      </h1>
+    <div className="min-h-full px-4 pb-4">
+      <header className="pt-[calc(1.5rem+env(safe-area-inset-top))] pb-2">
+        <h1 className="text-[40px] font-semibold">History</h1>
+        <p className="mt-1 text-[15px] text-mute">
+          {transactions.length === 0
+            ? "Everything you log lands here."
+            : `${transactions.length.toLocaleString("en-US")} ${transactions.length === 1 ? "entry" : "entries"}. Tap one to change it.`}
+        </p>
+      </header>
 
       {transactions.length === 0 ? (
-        <div className="surface p-8 text-center text-sm text-gray-500 dark:text-gray-400">
+        <div className="py-12 text-center text-[15px] text-mute">
           No transactions yet. Logged expenses will appear here.
         </div>
       ) : (
-        <div className="space-y-5">
+        <div className="space-y-3 pt-2">
           {groups.map((g) => (
             <section key={g.label}>
               {/* Sticky date header */}
-              <h2 className="glass-bar sticky top-0 z-10 -mx-4 mb-2 px-4 pb-1.5 pt-[calc(0.375rem+env(safe-area-inset-top))] text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                {g.label}
+              <h2 className="sticky top-0 z-10 -mx-4 flex items-baseline justify-between bg-page px-4 pb-1.5 pt-[calc(0.625rem+env(safe-area-inset-top))] text-[17px] font-bold">
+                <span>{g.label}</span>
+                <span>{fitMoney(g.items.reduce((n, t) => n + t.amount, 0), symbol, 11)}</span>
               </h2>
-              <div className="surface overflow-hidden">
-                {g.items.map((t, i) => {
+              <div className="space-y-1">
+                {g.items.map((t) => {
                   const c = catById(t.categoryId);
                   return (
                     <button
                       key={t.id}
                       onClick={() => setSelected(t)}
-                      className={`flex w-full items-center gap-2.5 px-3.5 py-3 text-left transition active:bg-gray-50 dark:active:bg-gray-800/50 ${
-                        i > 0 ? "border-t border-gray-100 dark:border-gray-800" : ""
-                      }`}
+                      className="flex min-h-[62px] w-full items-center gap-3 py-2.5 text-left active:opacity-60"
                     >
                       <span
-                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xl"
-                        style={{ backgroundColor: (c?.color || "#888") + "22" }}
+                        className="cat-ico"
+                        style={{ "--cat": c?.color || "#B9C3CC" }}
                       >
                         {c?.icon || "💸"}
                       </span>
@@ -71,10 +75,10 @@ export default function History({ categories, transactions, settings, onSave, on
                         )}
                       </div>
                       <div className="shrink-0 text-right">
-                        <div className="font-mono font-semibold tabular-nums text-gray-900 dark:text-gray-50">
-                          -{fitMoney(t.amount, symbol, 10)}
+                        <div className="font-semibold tabular-nums text-gray-900 dark:text-gray-50">
+                          {fitMoney(t.amount, symbol, 10)}
                         </div>
-                        <div className="text-xs text-gray-400">{formatTime(t.ts)}</div>
+                        <div className="text-sm text-mute">{formatTime(t.ts)}</div>
                       </div>
                     </button>
                   );

@@ -4,9 +4,9 @@ import { fitMoney } from "./ringFormat.js";
 import { loadAdminStats } from "./store.js";
 
 const card =
-  "surface"; // solid card: hairline edge + soft layered shadow (index.css)
-const MARK = "#5B8C5A"; // matcha: every magnitude on this page is one series
-const PEAK = "#D97706"; // the single highlighted mark in a chart
+  "surface"; // quiet rounded card (index.css)
+const MARK = "var(--bar)"; // ink: every magnitude on this page is one series
+const PEAK = "var(--warn)"; // the single highlighted mark in a chart
 const SYM = "₱";
 
 const METRICS = [
@@ -57,8 +57,8 @@ export default function Admin({ hash, onBack }) {
   }, [hash]);
 
   return (
-    <div className="min-h-full space-y-3 px-4 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-4">
-      <header className="mb-1 flex items-start justify-between gap-3">
+    <div className="min-h-full space-y-3 px-4 pb-4">
+      <header className="pt-[calc(1.5rem+env(safe-area-inset-top))] pb-2 mb-4 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <button
             onClick={onBack}
@@ -81,7 +81,7 @@ export default function Admin({ hash, onBack }) {
             onClick={load}
             disabled={busy}
             aria-label="Refresh"
-            className="mt-7 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-gray-600 shadow-sm ring-1 ring-gray-200 active:scale-95 disabled:opacity-60 dark:bg-gray-900 dark:text-gray-300 dark:ring-gray-800"
+            className="mt-7 flex h-10 w-10 shrink-0 items-center justify-center btn disabled:opacity-60"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={busy ? "animate-spin" : ""}>
               <path d="M21 12a9 9 0 1 1-3-6.7L21 8" />
@@ -96,7 +96,7 @@ export default function Admin({ hash, onBack }) {
         <Notice title="This account isn't an admin">
           Add your key to the <Code>admins</Code> table in Supabase — your key is under Settings →
           Your account key:
-          <pre className="mt-2 overflow-x-auto rounded-xl bg-gray-100 p-3 font-mono text-[11px] leading-relaxed text-gray-700 dark:bg-white/5 dark:text-gray-300">
+          <pre className="mt-2 overflow-x-auto rounded-xl bg-gray-100 p-3 text-[11px] leading-relaxed text-gray-700 dark:bg-white/5 dark:text-gray-300">
             insert into public.admins (user_hash){"\n"}values ('your-key');
           </pre>
         </Notice>
@@ -236,7 +236,7 @@ function Daily({ rows }) {
               {[...rows].reverse().map((r) => (
                 <tr key={r.day} className="border-t border-gray-100 dark:border-gray-800">
                   <td className="px-3 py-1.5 text-gray-600 dark:text-gray-300">{dayLabel(r.day)}</td>
-                  <td className="px-3 py-1.5 text-right font-mono tabular-nums text-gray-900 dark:text-gray-50">{m.fmt(n(r[metric]))}</td>
+                  <td className="px-3 py-1.5 text-right tabular-nums text-gray-900 dark:text-gray-50">{m.fmt(n(r[metric]))}</td>
                 </tr>
               ))}
             </tbody>
@@ -247,7 +247,7 @@ function Daily({ rows }) {
       )}
 
       <div className="mt-2 flex items-center justify-between gap-2">
-        <p className="min-w-0 font-mono text-xs text-gray-500 dark:text-gray-400">
+        <p className="min-w-0 text-xs text-gray-500 dark:text-gray-400">
           {metric === "users"
             ? `peak ${Math.max(0, ...values)} in a day`
             : `${m.fmt(total)} in 30 days`}
@@ -428,7 +428,7 @@ function Hours({ hours }) {
         tip={(i, v) => `${hourLabel(i)}–${hourLabel((i + 1) % 24)} · ${v} ${v === 1 ? "entry" : "entries"}`}
         aria={`Entries by hour of day; busiest at ${hourLabel(peak)}`}
       />
-      <p className="mt-1 font-mono text-xs text-gray-500 dark:text-gray-400">
+      <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
         busiest {hourLabel(peak)}–{hourLabel((peak + 1) % 24)} · {pct(values[peak], total)}% of entries
       </p>
     </div>
@@ -453,7 +453,7 @@ function Weekdays({ counts }) {
         tip={(i, v) => `${labels[i]} · ${v} ${v === 1 ? "entry" : "entries"}`}
         aria={`Entries by day of week; busiest on ${labels[peak]}`}
       />
-      <p className="mt-1 font-mono text-xs text-gray-500 dark:text-gray-400">
+      <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
         busiest {labels[peak]} · {pct(values[peak], total)}% of entries
       </p>
     </div>
@@ -491,7 +491,7 @@ function Bars({ rows, fmt }) {
               <span className="font-semibold text-gray-900 dark:text-gray-100">{r.label}</span>
               {r.sub && <span className="ml-1.5 text-xs text-gray-500 dark:text-gray-400">{r.sub}</span>}
             </p>
-            <span className="shrink-0 font-mono text-xs font-semibold tabular-nums text-gray-900 dark:text-gray-50">
+            <span className="shrink-0 text-xs font-semibold tabular-nums text-gray-900 dark:text-gray-50">
               {fmt(r.value)}
             </span>
           </div>
@@ -513,7 +513,7 @@ function Share({ label, value, of }) {
     <div>
       <div className="mb-1 flex items-baseline justify-between gap-2">
         <span className="text-sm text-gray-600 dark:text-gray-300">{label}</span>
-        <span className="font-mono text-sm font-semibold tabular-nums text-gray-900 dark:text-gray-50">
+        <span className="text-sm font-semibold tabular-nums text-gray-900 dark:text-gray-50">
           {value.toLocaleString("en-US")} <span className="text-xs font-normal text-gray-500 dark:text-gray-400">· {pct(value, of)}%</span>
         </span>
       </div>
@@ -557,7 +557,7 @@ function Row({ label, value, hint }) {
         {label}
         {hint && <span className="ml-1.5 text-xs text-gray-400">{hint}</span>}
       </span>
-      <span className="shrink-0 font-mono text-sm font-semibold tabular-nums text-gray-900 dark:text-gray-50">{value}</span>
+      <span className="shrink-0 text-sm font-semibold tabular-nums text-gray-900 dark:text-gray-50">{value}</span>
     </div>
   );
 }
@@ -571,7 +571,7 @@ function Notice({ title, action, children }) {
         <button
           onClick={action.onClick}
           disabled={action.busy}
-          className="mt-4 rounded-2xl bg-accent px-5 py-2.5 text-sm font-semibold text-on-accent active:scale-95 disabled:opacity-60"
+          className="btn btn-go mt-4 px-5 py-2.5 text-sm font-semibold disabled:opacity-60"
         >
           {action.busy ? "Trying…" : action.label}
         </button>
@@ -581,7 +581,7 @@ function Notice({ title, action, children }) {
 }
 
 const Code = ({ children }) => (
-  <code className="rounded bg-gray-100 px-1 py-0.5 font-mono text-[12px] dark:bg-white/10">{children}</code>
+  <code className="rounded bg-gray-100 px-1 py-0.5 text-[12px] dark:bg-white/10">{children}</code>
 );
 
 const Empty = ({ children }) => (

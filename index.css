@@ -1,57 +1,125 @@
+/* Geist, bundled (not fetched from a font service) so the service worker
+   caches it and the app looks the same offline. latin-ext carries the ₱. */
+@font-face {
+  font-family: "Geist";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(./fonts/geist-latin-wght-normal.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Geist";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(./fonts/geist-latin-ext-wght-normal.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF,
+    U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 /* ---------------------------------------------------------------------------
-   Tokens. Light is the default; .dark (set on <html> before first paint)
-   swaps them. Content surfaces stay solid; glass is reserved for the floating
-   layer — tab bar, sticky headers, sheets — so translucency always sits over
-   content, never over more translucency.
+   Flat and soft: no outlines, no rules, no raised edges. Things are grouped by
+   a quiet fill and a big radius, and separated by space.
+     .card    a quiet rounded tile
+     .hero    the one bright card (Overview); its colour is how the week is going
+     .btn     quiet pill; .btn-go is the green main action, .btn-on is chosen
+     .seg     segmented control
+   .dark on <html> swaps the tokens (set before first paint in index.html).
    --------------------------------------------------------------------------- */
 :root {
   color-scheme: light;
-  --page: rgb(var(--g-50));
+  --page: #ffffff;
+  --card: #f4f6f5;
+  --fill: rgba(10, 20, 15, 0.065); /* quiet control, on page or card */
+  --press: rgba(10, 20, 15, 0.1);
+  --thumb: #ffffff; /* the moving part of a segmented control */
+  --edge: #dfe3e1;
+  --ink: #0b0f0d;
+  --mute: #56605b;
+  --nav: rgba(255, 255, 255, 0.78);
+  --shadow-nav: 0 0 0 1px rgba(10, 20, 15, 0.06), 0 2px 6px rgba(10, 20, 15, 0.05), 0 14px 36px rgba(10, 20, 15, 0.14);
+
+  /* neutral ramp behind Tailwind's gray-*; text steps (400+) all pass AA */
+  --g-50: 244 246 245;
+  --g-100: 238 241 239;
+  --g-200: 223 227 225;
+  --g-300: 200 206 203;
+  --g-400: 92 101 96;
+  --g-500: 86 96 91;
+  --g-600: 62 71 66;
+  --g-700: 42 49 45;
+  --g-800: 28 33 30;
+  --g-900: 11 15 13;
+  --g-950: 11 15 13;
+  --accent: 38 220 124;
+  --accent-ink: 11 15 13;
+  --on-accent: 3 33 19;
+
+  /* the hero card: bright in both themes, always with dark text */
+  --hero-good: #4be595;
+  --hero-warn: #ffc24b;
+  --hero-bad: #ff9a8b;
+  --hero-ink: #06150d;
+
+  /* money status: text and marks on the page */
+  --good: #0a7043;
+  --warn: #8f4700;
+  --bad: #bd2a1c;
+  --good-soft: #dff7ea;
+  --warn-soft: #fdf0dc;
+  --bad-soft: #fde8e4;
+  --on-status: #ffffff;
+  --bar: #0b0f0d;
+  --bar-quiet: #c3cac6; /* the bars that are not the point */
+
   --ease: cubic-bezier(0.23, 1, 0.32, 1);
-
-  --surface: #ffffff;
-  --hairline: rgb(var(--g-900) / 0.07);
-
-  --glass: rgba(255, 255, 255, 0.62);
-  --glass-strong: rgba(255, 255, 255, 0.82);
-  --glass-edge: rgb(var(--g-900) / 0.08);
-  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.7);
-
-  --shadow-card: 0 1px 2px rgb(var(--g-900) / 0.04), 0 4px 12px rgb(var(--g-900) / 0.04),
-    0 12px 40px rgb(var(--g-900) / 0.05);
-  --shadow-float: 0 1px 2px rgb(var(--g-900) / 0.06), 0 8px 24px rgb(var(--g-900) / 0.08),
-    0 12px 48px rgb(var(--g-900) / 0.08);
-
-  /* the ambient wash takes the theme's accent (palettes.css may override) */
-  --ambient-a-default: rgb(var(--accent) / 0.13);
-  --ambient-b: rgba(245, 166, 35, 0.06);
-
-  /* clearance for the floating tab bar */
-  --nav-clear: calc(5.5rem + env(safe-area-inset-bottom));
+  /* clearance for the floating tab bar: 62px bar + 12px below + 10px above.
+     Keep it under 86px or the log screen (sized to end 12px above the bar)
+     gains a pointless scroll. */
+  --nav-clear: calc(5.25rem + env(safe-area-inset-bottom));
 }
 
 .dark {
   color-scheme: dark;
-  --page: rgb(var(--g-950));
+  --page: #000000;
+  --card: #151817;
+  --fill: rgba(255, 255, 255, 0.1);
+  --press: rgba(255, 255, 255, 0.16);
+  --thumb: #3a403d;
+  --edge: #2b302d;
+  --ink: #ffffff;
+  --mute: #a5aeaa;
+  --nav: rgba(28, 32, 30, 0.76);
+  --shadow-nav: 0 0 0 1px rgba(255, 255, 255, 0.09), 0 14px 36px rgba(0, 0, 0, 0.6);
 
-  --surface: rgb(var(--g-900));
-  --hairline: rgba(255, 255, 255, 0.06);
+  --g-50: 255 255 255;
+  --g-100: 238 241 239;
+  --g-200: 220 225 222;
+  --g-300: 196 203 199;
+  --g-400: 165 174 170;
+  --g-500: 156 166 161;
+  --g-600: 98 107 102;
+  --g-700: 66 73 69;
+  --g-800: 38 43 40;
+  --g-900: 21 24 23;
+  --g-950: 0 0 0;
+  --accent-ink: 255 255 255;
 
-  --glass: rgb(var(--g-800) / 0.6);
-  --glass-strong: rgb(var(--g-900) / 0.82);
-  --glass-edge: rgba(255, 255, 255, 0.1);
-  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 28px rgba(0, 0, 0, 0.25);
-  --shadow-float: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px rgba(0, 0, 0, 0.35),
-    0 18px 56px rgba(0, 0, 0, 0.45);
-
-  --ambient-a-default: rgb(var(--accent) / 0.15);
-  --ambient-b: rgba(245, 166, 35, 0.04);
+  --good: #4be595;
+  --warn: #ffc24b;
+  --bad: #ff9a8b;
+  --good-soft: rgba(75, 229, 149, 0.15);
+  --warn-soft: rgba(255, 194, 75, 0.15);
+  --bad-soft: rgba(255, 154, 139, 0.15);
+  --on-status: #06150d;
+  --bar: #ffffff;
+  --bar-quiet: #4d5551;
 }
 
 html,
@@ -59,44 +127,34 @@ body,
 #root {
   min-height: 100%;
 }
-
-/* The page fills the whole viewport, overscroll included. */
 html,
 body {
   background-color: var(--page);
 }
 body {
   margin: 0;
+  color: var(--ink);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-  line-height: 1.55;
+  font-variant-numeric: tabular-nums; /* amounts line up everywhere */
+  line-height: 1.45;
   -webkit-tap-highlight-color: transparent;
 }
-/* A faint, fixed wash of light so the glass has something to refract. */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(60rem 36rem at 8% -6%, var(--ambient-a, var(--ambient-a-default)), transparent 60%),
-    radial-gradient(48rem 32rem at 105% 38%, var(--ambient-b), transparent 60%);
-}
 
-/* Type: tight tracking on headings, weight (not size) carries hierarchy. */
 h1 {
-  letter-spacing: -0.5px;
-  line-height: 1.15;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
 }
 h2,
 h3 {
-  letter-spacing: -0.3px;
+  letter-spacing: -0.02em;
   line-height: 1.25;
 }
+input::placeholder {
+  color: var(--mute);
+  opacity: 1;
+}
 
-/* Every interactive state moves on the same clock. Exact properties, never
-   `all`. The press itself is quicker so it never lags the finger. */
 button,
 a,
 input,
@@ -104,55 +162,227 @@ select,
 textarea,
 [role="tab"] {
   transition-property: color, background-color, border-color, box-shadow, transform, opacity;
-  transition-duration: 250ms;
+  transition-duration: 200ms;
   transition-timing-function: var(--ease);
 }
 button:active {
-  transition-duration: 120ms;
+  transition-duration: 90ms;
+}
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
 }
 
 @layer components {
-  /* Content card: solid, hairline edge, soft layered shadow. */
-  .surface {
-    background-color: var(--surface);
-    border: 1px solid var(--hairline);
+  .card {
     border-radius: 1.5rem;
-    box-shadow: var(--shadow-card);
+    background-color: var(--card);
   }
 
-  /* Floating glass: tab bar, overlays. */
-  .glass {
-    background-color: var(--glass);
-    -webkit-backdrop-filter: blur(24px) saturate(180%);
-    backdrop-filter: blur(24px) saturate(180%);
-    border: 1px solid var(--glass-edge);
-    box-shadow: var(--glass-highlight), var(--shadow-float);
+  /* The one bright surface. --hero is set by the week's status. */
+  .hero {
+    border-radius: 2rem;
+    background-color: var(--hero);
+    color: var(--hero-ink);
+    transition: background-color 500ms var(--ease);
   }
-  /* Heavier glass for sheets and banners that hold forms and text. */
-  .glass-strong {
-    background-color: var(--glass-strong);
-    -webkit-backdrop-filter: blur(32px) saturate(180%);
-    backdrop-filter: blur(32px) saturate(180%);
-    border: 1px solid var(--glass-edge);
-    box-shadow: var(--glass-highlight), var(--shadow-float);
+
+  .btn {
+    border-radius: 999px;
+    background-color: var(--fill);
+    color: var(--ink);
   }
-  /* Sticky header bar: glass with a bottom edge, no float shadow. */
-  .glass-bar {
-    background-color: var(--glass);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
-    backdrop-filter: blur(20px) saturate(180%);
-    border-bottom: 1px solid var(--glass-edge);
+  .btn:active {
+    transform: scale(0.96);
+    background-color: var(--press);
+  }
+  .btn-go {
+    background-color: rgb(var(--accent));
+    color: rgb(var(--on-accent));
+  }
+  .btn-go:active {
+    background-color: rgb(var(--accent) / 0.85);
+  }
+  .btn-on,
+  .btn-on:active {
+    background-color: var(--ink);
+    color: var(--page);
+  }
+  .btn-danger {
+    color: var(--bad);
+  }
+  .btn-off {
+    border-radius: 999px;
+    background-color: var(--fill);
+    color: var(--mute);
+    cursor: not-allowed;
+  }
+  /* Small inline action: "Adjust", "Edit", "View all" */
+  .chip-btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.75rem;
+    padding: 0 0.75rem;
+    border-radius: 999px;
+    background-color: var(--fill);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  /* Keypad: bare digits, with a soft disc under the finger. */
+  .pad {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    isolation: isolate;
+  }
+  .pad::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    height: 100%;
+    aspect-ratio: 1.45;
+    border-radius: 999px;
+    background-color: var(--press);
+    opacity: 0;
+    transform: scale(0.7);
+    transition: opacity 380ms var(--ease), transform 380ms var(--ease);
+  }
+  .pad:active::before {
+    opacity: 1;
+    transform: scale(1);
+    transition-duration: 60ms;
+  }
+
+  .seg {
+    display: flex;
+    gap: 2px;
+    padding: 4px;
+    border-radius: 999px;
+    background-color: var(--fill);
+  }
+  .seg > button {
+    min-height: 2.5rem;
+    min-width: 0;
+    flex: 1 1 0%;
+    white-space: nowrap;
+    border-radius: 999px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--mute);
+  }
+  .seg > button[aria-pressed="true"],
+  .seg > button[aria-checked="true"] {
+    background-color: var(--thumb);
+    color: var(--ink);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 3px 10px rgba(0, 0, 0, 0.08);
+  }
+
+  .field {
+    border-radius: 1.125rem;
+    background-color: var(--fill);
+    color: var(--ink);
+    box-shadow: inset 0 0 0 2px transparent;
+  }
+  .field:focus-within,
+  .field:focus {
+    outline: none;
+    box-shadow: inset 0 0 0 2px var(--ink);
+  }
+  select.field {
+    appearance: none;
+    padding-right: 2.75rem;
+    background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%),
+      linear-gradient(135deg, var(--ink) 50%, transparent 50%);
+    background-position: right 1.3rem center, right 0.95rem center;
+    background-size: 0.36rem 0.36rem;
+    background-repeat: no-repeat;
+  }
+  select.field option {
+    background-color: var(--page);
+    color: var(--ink);
+  }
+
+  /* A page section is a card; stacked ones are spaced, not ruled. */
+  .sect {
+    margin-top: 0.75rem;
+    padding: 1.25rem;
+    border-radius: 1.75rem;
+    background-color: var(--card);
+  }
+  .surface {
+    border-radius: 1.75rem;
+    background-color: var(--card);
+  }
+
+  /* Bottom sheets */
+  .sheet {
+    border-radius: 2.25rem 2.25rem 0 0;
+    background-color: var(--page);
+    box-shadow: 0 -12px 60px rgba(0, 0, 0, 0.22);
+  }
+  html.dark .sheet {
+    background-color: #151817;
+  }
+
+  /* Category icon: its colour as a tint, so the emoji stays the loud part */
+  .cat-ico {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 999px;
+    font-size: 1.25rem;
+    background-color: var(--cat);
+  }
+  /* Category colour as a mark, deepened a little on white so a pale bar has an edge */
+  .cat-mark {
+    background-color: var(--cat);
+    fill: var(--cat);
+  }
+  @supports (color: color-mix(in oklab, red, black)) {
+    .cat-ico {
+      background-color: color-mix(in oklab, var(--cat) 38%, transparent);
+    }
+    .cat-mark {
+      background-color: color-mix(in oklab, var(--cat) 91%, black);
+      fill: color-mix(in oklab, var(--cat) 91%, black);
+    }
+    .dark .cat-mark {
+      background-color: var(--cat);
+      fill: var(--cat);
+    }
+  }
+
+  /* Entrances: a screen's blocks settle in once, bars grow from their base. */
+  .stagger > * {
+    animation: rise 480ms var(--ease) backwards;
+  }
+  .stagger > :nth-child(2) { animation-delay: 45ms; }
+  .stagger > :nth-child(3) { animation-delay: 90ms; }
+  .stagger > :nth-child(4) { animation-delay: 135ms; }
+  .stagger > :nth-child(n + 5) { animation-delay: 180ms; }
+  .bar-in {
+    transform-origin: bottom;
+    animation: bar-in 620ms var(--ease) backwards;
+  }
+  .digit {
+    display: inline-block;
+    animation: digit 260ms var(--ease);
   }
 }
-
-/* Continuous corners where the browser can draw them (squircle-like). */
-@supports (corner-shape: superellipse(1.5)) {
-  .surface,
-  .glass,
-  .glass-strong,
-  .squircle {
-    corner-shape: superellipse(1.5);
-  }
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+}
+@keyframes bar-in {
+  from { transform: scaleY(0); }
+}
+@keyframes digit {
+  from { opacity: 0; transform: translateY(0.22em) scale(0.85); }
 }
 
 /* Theme switches ease instead of snapping (theme.js adds this class briefly). */
@@ -165,7 +395,6 @@ html.theme-anim *::after {
   transition-timing-function: var(--ease) !important;
 }
 
-/* Sheets: rise on the iOS drawer curve. */
 @keyframes sheet-up {
   from {
     transform: translateY(100%);
@@ -189,7 +418,6 @@ html.theme-anim *::after {
   animation: scrim-in 250ms var(--ease);
 }
 
-/* Accessibility: honour the system's motion, transparency and contrast asks. */
 @media (prefers-reduced-motion: reduce) {
   .sheet-enter {
     animation: scrim-in 200ms ease;
@@ -199,32 +427,29 @@ html.theme-anim *::after {
   *::after {
     scroll-behavior: auto !important;
   }
+  .stagger > *,
+  .bar-in,
+  .digit {
+    animation: none;
+  }
   button:active {
     transform: none !important;
   }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .glass,
-  .glass-strong,
-  .glass-bar {
-    background-color: var(--surface);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+  :root {
+    --nav: #ffffff;
+  }
+  .dark {
+    --nav: #1c201e;
   }
 }
 @media (prefers-contrast: more) {
   :root {
-    --hairline: rgb(var(--g-900) / 0.25);
-    --glass-edge: rgb(var(--g-900) / 0.35);
+    --edge: #6b727a;
   }
   .dark {
-    --hairline: rgba(255, 255, 255, 0.25);
-    --glass-edge: rgba(255, 255, 255, 0.35);
-  }
-  .glass,
-  .glass-strong,
-  .glass-bar {
-    background-color: var(--surface);
+    --edge: #9aa1a9;
   }
 }
 

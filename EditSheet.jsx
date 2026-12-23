@@ -1,7 +1,8 @@
 import { useState } from "react";
+import { inkOn } from "./catColors.js";
 import { parseAmount, formatMoney, getWeekRange } from "./budget.js";
 
-const DANGER = "#EF4444";
+const DANGER = "var(--bad)";
 const pad = (n) => String(n).padStart(2, "0");
 const toDateStr = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const toTimeStr = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -61,18 +62,18 @@ export default function EditSheet({
       <button
         aria-label="Close"
         onClick={onClose}
-        className="scrim-enter absolute inset-0 bg-gray-950/30 backdrop-blur-[2px]"
+        className="scrim-enter absolute inset-0 bg-black/50"
       />
-      <div className="glass-strong sheet-enter relative w-full max-w-md rounded-t-[1.75rem] border-b-0 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
-        <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-gray-900/15 dark:bg-white/20" />
+      <div className="sheet sheet-enter relative max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
+        <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-edge" />
 
-        <h3 className="mb-1 text-base font-bold text-gray-900 dark:text-gray-50">Edit transaction</h3>
+        <h3 className="mb-1 text-xl font-bold">Edit transaction</h3>
 
         {/* Amount */}
-        <label className="mt-3 block text-xs font-medium uppercase tracking-wide text-gray-400">
+        <label className="mt-3 block text-sm font-semibold text-mute">
           Amount
         </label>
-        <div className="mt-1 flex items-center rounded-2xl bg-gray-100 px-4 dark:bg-gray-950">
+        <div className="field mt-1 flex items-center px-4">
           <span className="text-2xl font-bold text-gray-400">{symbol}</span>
           <input
             type="text"
@@ -86,7 +87,7 @@ export default function EditSheet({
         {/* When it happened */}
         <div className="mt-4 grid grid-cols-2 gap-3">
           <div className="min-w-0">
-            <label htmlFor="tx-date" className="block text-xs font-medium uppercase tracking-wide text-gray-400">
+            <label htmlFor="tx-date" className="block text-sm font-semibold text-mute">
               Date
             </label>
             <input
@@ -94,11 +95,11 @@ export default function EditSheet({
               type="date"
               value={dateStr}
               onChange={(e) => setDateStr(e.target.value)}
-              className="mt-1 w-full min-w-0 rounded-2xl bg-gray-100 px-3 py-3 text-sm font-semibold text-gray-900 focus:outline-none focus:ring-2 focus:ring-accent/40 dark:bg-gray-950 dark:text-gray-50 dark:[color-scheme:dark]"
+              className="mt-1 w-full field min-w-0 px-3 py-2.5 text-[15px] font-semibold dark:[color-scheme:dark]"
             />
           </div>
           <div className="min-w-0">
-            <label htmlFor="tx-time" className="block text-xs font-medium uppercase tracking-wide text-gray-400">
+            <label htmlFor="tx-time" className="block text-sm font-semibold text-mute">
               Time
             </label>
             <input
@@ -106,7 +107,7 @@ export default function EditSheet({
               type="time"
               value={timeStr}
               onChange={(e) => setTimeStr(e.target.value)}
-              className="mt-1 w-full min-w-0 rounded-2xl bg-gray-100 px-3 py-3 text-sm font-semibold text-gray-900 focus:outline-none focus:ring-2 focus:ring-accent/40 dark:bg-gray-950 dark:text-gray-50 dark:[color-scheme:dark]"
+              className="mt-1 w-full field min-w-0 px-3 py-2.5 text-[15px] font-semibold dark:[color-scheme:dark]"
             />
           </div>
         </div>
@@ -116,7 +117,7 @@ export default function EditSheet({
           </p>
         ) : (
           (movedWeek || inFuture) && (
-            <p className="mt-2 text-xs font-medium text-amber-600 dark:text-amber-400">
+            <p className="mt-2 text-xs font-medium text-warn">
               {movedWeek && "Moves this to a different week, so both weekly totals change."}
               {movedWeek && inFuture && " "}
               {inFuture && "This is in the future."}
@@ -125,7 +126,7 @@ export default function EditSheet({
         )}
 
         {/* Category chips */}
-        <label className="mt-4 block text-xs font-medium uppercase tracking-wide text-gray-400">
+        <label className="mt-4 block text-sm font-semibold text-mute">
           Category
         </label>
         <div className="mt-2 flex flex-wrap gap-2">
@@ -135,12 +136,9 @@ export default function EditSheet({
               <button
                 key={c.id}
                 onClick={() => setCategoryId(c.id)}
-                className={`min-h-[40px] rounded-full px-3.5 py-2 text-sm font-medium transition active:scale-95 ${
-                  active
-                    ? "border border-transparent text-white"
-                    : "border border-gray-300 text-gray-700 dark:border-gray-700 dark:text-gray-200"
-                }`}
-                style={active ? { backgroundColor: c.color } : undefined}
+                aria-pressed={active}
+                className={`btn min-h-[44px] px-3.5 py-2 text-[15px] font-semibold ${active ? "btn-on" : ""}`}
+                style={active ? { backgroundColor: c.color, color: inkOn(c.color) } : undefined}
               >
                 {c.icon} {c.name}
               </button>
@@ -153,7 +151,8 @@ export default function EditSheet({
           value={note}
           onChange={(e) => setNote(e.target.value)}
           placeholder="Add a note"
-          className="mt-4 w-full rounded-2xl bg-gray-100 px-4 py-3 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-accent/40 dark:bg-gray-950 dark:text-gray-50"
+          aria-label="Note"
+          className="field mt-4 w-full px-4 py-2.5 text-[15px]"
         />
 
         <div className="mt-5 space-y-3">
@@ -162,16 +161,15 @@ export default function EditSheet({
             disabled={!canSave}
             className={`w-full rounded-2xl py-3.5 text-base font-semibold transition ${
               canSave
-                ? "bg-accent text-on-accent active:scale-[0.99]"
-                : "cursor-not-allowed bg-gray-200 text-gray-400 dark:bg-gray-800"
+                ? "btn btn-go"
+                : "btn-off"
             }`}
           >
             {canSave ? `Save ${formatMoney(cents, symbol)}` : "Enter amount & category"}
           </button>
           <button
             onClick={() => onDelete(tx)}
-            className="w-full rounded-2xl py-3.5 text-base font-semibold transition active:scale-[0.99]"
-            style={{ backgroundColor: DANGER + "1a", color: DANGER }}
+            className="btn btn-danger w-full py-3.5 text-base font-semibold"
           >
             Delete
           </button>

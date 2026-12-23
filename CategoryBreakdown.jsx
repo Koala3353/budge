@@ -20,8 +20,8 @@ export default function CategoryBreakdown({ breakdown, symbol }) {
       {rows.map((r) => (
         <div key={r.categoryId} className="flex items-center gap-3">
           <div
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-xl"
-            style={{ backgroundColor: r.color + "22" }}
+            className="cat-ico"
+            style={{ "--cat": r.color }}
           >
             {r.icon}
           </div>
@@ -37,12 +37,12 @@ export default function CategoryBreakdown({ breakdown, symbol }) {
                 </span>
               </span>
             </div>
-            <div className="h-2.5 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
+            <div className="h-2">
               <div
-                className="h-full rounded-full transition-all duration-700 ease-out"
+                className="cat-mark h-full rounded-full transition-all duration-700 ease-out"
                 style={{
                   width: `${Math.max(r.pct * 100, 5)}%`,
-                  backgroundColor: r.color,
+                  "--cat": r.color,
                 }}
               />
             </div>

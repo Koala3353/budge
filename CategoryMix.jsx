@@ -20,7 +20,7 @@ export default function CategoryMix({ data, symbol }) {
 
   if (!slices.length) {
     return (
-      <div className="rounded-2xl bg-gray-50 px-4 py-6 text-center text-sm text-gray-500 dark:bg-white/5 dark:text-gray-400">
+      <div className="rounded-2xl px-4 py-6 text-center text-sm text-gray-500 dark:text-gray-400">
         Nothing logged in this range yet.
       </div>
     );
@@ -45,7 +45,7 @@ export default function CategoryMix({ data, symbol }) {
       <div className="mb-2 flex items-baseline justify-between gap-2">
         <span className="text-sm font-semibold text-gray-900 dark:text-gray-50">
           {picked?.label}
-          <span className="ml-2 font-mono tabular-nums text-gray-600 dark:text-gray-300">
+          <span className="ml-2 tabular-nums text-gray-600 dark:text-gray-300">
             {formatMoney(picked?.total ?? 0, symbol)}
           </span>
         </span>
@@ -96,7 +96,8 @@ export default function CategoryMix({ data, symbol }) {
                     width={bw}
                     height={h}
                     rx={top ? 3 : 0}
-                    fill={sg.color}
+                    className="cat-mark"
+                    style={{ "--cat": sg.color }}
                     opacity={isSel ? 1 : 0.45}
                   />
                 );
@@ -109,7 +110,7 @@ export default function CategoryMix({ data, symbol }) {
                 y={VBH - 5}
                 textAnchor="middle"
                 className={isSel ? "fill-gray-900 dark:fill-gray-50" : "fill-gray-500 dark:fill-gray-400"}
-                style={{ fontSize: 9, fontWeight: isSel ? 700 : 500 }}
+                style={{ fontSize: 10.5, fontWeight: isSel ? 700 : 500 }}
               >
                 {b.label}
               </text>
@@ -122,7 +123,7 @@ export default function CategoryMix({ data, symbol }) {
       <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1.5">
         {slices.map((sl) => (
           <span key={sl.id} className="flex items-center gap-1.5 text-xs text-gray-600 dark:text-gray-300">
-            <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-sm" style={{ backgroundColor: sl.color }} />
+            <span className="cat-mark inline-block h-2.5 w-2.5 shrink-0 rounded-sm" style={{ "--cat": sl.color }} />
             {sl.name}
           </span>
         ))}
@@ -136,7 +137,7 @@ export default function CategoryMix({ data, symbol }) {
               <span className="min-w-0 truncate text-gray-600 dark:text-gray-300">
                 {r.icon} {r.name}
               </span>
-              <span className="shrink-0 font-mono tabular-nums text-gray-900 dark:text-gray-50">
+              <span className="shrink-0 tabular-nums text-gray-900 dark:text-gray-50">
                 {fitMoney(r.amount, symbol, 10)}
                 <span className="ml-1.5 font-sans text-gray-500 dark:text-gray-400">
                   {Math.round((r.amount / picked.total) * 100)}%

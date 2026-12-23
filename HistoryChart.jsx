@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { formatMoney } from "./budget.js";
 
-const MATCHA = "#5B8C5A";
-const OVER = "#EF4444";
+const BAR = "var(--bar)";
+const OVER = "var(--bad)";
 
 /**
  * SVG trend chart built for touch. Because phones have no hover, every bar's
@@ -87,14 +87,14 @@ export default function HistoryChart({ data, symbol }) {
       <div className="mb-2 flex items-baseline justify-between gap-2">
         <span className="text-sm font-semibold text-gray-900 dark:text-gray-50">
           {selected?.label}
-          <span className="ml-2 font-mono tabular-nums" style={{ color: selected?.over ? OVER : MATCHA }}>
+          <span className="ml-2 tabular-nums" style={{ color: selected?.over ? OVER : BAR }}>
             {formatMoney(selected?.spent ?? 0, symbol)}
           </span>
         </span>
         {selected?.allowance != null ? (
           <span className="text-xs font-medium text-gray-500 dark:text-gray-400">
             of {formatMoney(selected.allowance, symbol)} ·{" "}
-            <span style={{ color: selOver > 0 ? OVER : MATCHA }}>
+            <span style={{ color: selOver > 0 ? OVER : BAR }}>
               {selOver > 0 ? `${formatMoney(selOver, symbol)} over` : `${formatMoney(-selOver, symbol)} left`}
             </span>
           </span>
@@ -128,7 +128,7 @@ export default function HistoryChart({ data, symbol }) {
                 y={y + 3}
                 textAnchor="end"
                 className="fill-gray-500 dark:fill-gray-400"
-                style={{ fontSize: 9 }}
+                style={{ fontSize: 10.5 }}
               >
                 {compact(max * f)}
               </text>
@@ -141,11 +141,10 @@ export default function HistoryChart({ data, symbol }) {
           <path
             d={budgetPath}
             fill="none"
-            stroke={OVER}
+            stroke={BAR}
             strokeWidth="1.5"
-            strokeDasharray="2 3"
+            strokeDasharray="4 3"
             strokeLinejoin="round"
-            opacity="0.75"
           />
         )}
 
@@ -157,12 +156,12 @@ export default function HistoryChart({ data, symbol }) {
               x2={VBW}
               y1={refY}
               y2={refY}
-              stroke={MATCHA}
+              stroke={BAR}
               strokeWidth="1"
               strokeDasharray="3 4"
             />
             {refLabel && (
-              <text x={VBW} y={refY - 4} textAnchor="end" style={{ fontSize: 9, fill: MATCHA }}>
+              <text x={VBW} y={refY - 4} textAnchor="end" style={{ fontSize: 10.5, fill: BAR }}>
                 {refLabel}
               </text>
             )}
@@ -176,7 +175,7 @@ export default function HistoryChart({ data, symbol }) {
           const barH = Math.max((b.spent / max) * chartH, b.spent > 0 ? 3 : 0);
           const y = TOP + chartH - barH;
           const isSel = i === selIdx;
-          const fill = b.over ? OVER : MATCHA;
+          const fill = b.over ? OVER : BAR;
           const showValue = b.spent > 0 && (showEveryValue || isSel);
           return (
             <g key={i} onClick={() => setSel({ sig, idx: i })} style={{ cursor: "pointer" }}>
@@ -191,9 +190,9 @@ export default function HistoryChart({ data, symbol }) {
                 y={y}
                 width={bw}
                 height={barH}
-                rx={4}
+                rx={Math.min(9, bw / 2, barH / 2)}
                 fill={fill}
-                opacity={isSel ? 1 : 0.55}
+                opacity={isSel ? 1 : 0.28}
               />
               {/* selection underline tick */}
               {isSel && (
@@ -204,9 +203,13 @@ export default function HistoryChart({ data, symbol }) {
                   x={x + bw / 2}
                   y={y - 4}
                   textAnchor="middle"
-                  className={isSel ? "" : "fill-gray-400"}
+                  className={isSel ? "" : "fill-gray-500 dark:fill-gray-400"}
                   style={{
-                    fontSize: isSel ? 10 : 8.5,
+                    fontSize: isSel ? 11.5 : 10,
+                    // the budget line stops short of the number instead of crossing it
+                    paintOrder: "stroke",
+                    stroke: "var(--card)",
+                    strokeWidth: 5,
                     fontWeight: isSel ? 700 : 400,
                     fill: isSel ? fill : undefined,
                   }}
@@ -220,7 +223,7 @@ export default function HistoryChart({ data, symbol }) {
                   y={VBH - 7}
                   textAnchor="middle"
                   className={isSel ? "fill-gray-900 dark:fill-gray-50" : "fill-gray-500 dark:fill-gray-400"}
-                  style={{ fontSize: 9.5, fontWeight: isSel ? 700 : 500 }}
+                  style={{ fontSize: 10.5, fontWeight: isSel ? 700 : 500 }}
                 >
                   {b.label}
                 </text>
