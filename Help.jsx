@@ -134,7 +134,7 @@ export default function Help({ onOpenAdmin }) {
 
       <Topic id="saved" title="Saved — am I actually up?" hint="Savings, minus the weeks you went over" {...props}>
         <p>
-          Every finished week you logged in contributes <b>budget minus spending</b>. A week you came
+          Every finished week since your first entry contributes <b>budget minus spending</b>. A week you came
           in under adds; a week you went over <b>subtracts</b>. The headline is the two netted off, so
           it tells you the truth rather than only counting good weeks — and it can be negative.
         </p>
@@ -203,7 +203,7 @@ export default function Help({ onOpenAdmin }) {
         <Term name="Projected end">what you've spent ÷ spend days used so far × your total spend days.</Term>
         <Term name="Pace">what you'd expect to have spent by now (budget spread evenly across spend days) minus what you actually spent. Positive means under pace.</Term>
         <Term name="Streak">counts finished weeks where total spend ≤ that week's budget; the current week doesn't count until it ends.</Term>
-        <Term name="Net saved">the sum of (that week's budget − what you spent) over every finished week you logged in. Weeks you went over come out negative and pull the total down. Weeks you logged nothing are skipped — a week before you started using budge· isn't a week you saved a full budget.</Term>
+        <Term name="Net saved">the sum of (that week's budget − what you spent) over every finished week since your first entry. Weeks you went over come out negative and pull the total down. A week with nothing logged counts as its full budget kept. If more quiet weeks follow straight after, they're treated as a break and left out, unless you set a budget for that week.</Term>
         <Term name="Spend by day">a weekday's total ÷ the number of days you actually spent on it. A ₱0 day usually means no classes rather than a cheap day, so counting it would say more about your timetable than your spending. You can switch that in Settings → Advanced.</Term>
         <Term name="The budget line">each bar is compared against the budget that applied to <i>that</i> week or month, including any one-off adjustment you made — so an adjusted week shows its own step rather than being judged against this week's number.</Term>
         <p className="pt-1 text-gray-500 dark:text-gray-400">

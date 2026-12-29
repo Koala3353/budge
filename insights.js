@@ -391,11 +391,15 @@ export function categoryStats(transactions, categories, start, end) {
 }
 
 /**
- * The honest savings ledger: for every completed week you actually logged in,
+ * The honest savings ledger: for every completed week since your first entry,
  * budget minus spend. A week you went over is a NEGATIVE row and is subtracted,
  * so `net` answers "am I up or actually down?" rather than only counting the
- * good weeks. Weeks with no activity are skipped — a week before you started
- * logging is not a ₱2,000 saving.
+ * good weeks.
+ *
+ * A quiet week (nothing logged) is a week you kept the whole budget, so it
+ * counts. Further quiet weeks straight after it look like a break from the app
+ * or from allowance, so they don't, unless you set a budget for that week. The
+ * first one always counts, so a week never vanishes once it has been added.
  *
  * The current week is reported separately as `current` and left out of the
  * totals, because it isn't finished and counting it would swing the number
@@ -412,10 +416,13 @@ export function savingsLedger(transactions, settings, overrides, now = Date.now(
   const rows = [];
   let r = getWeekRange(earliest, wsd);
   let guard = 0;
+  let quiet = 0; // quiet weeks in a row, up to and including this one
   while (r.start < cur.start && guard++ < 520) {
     const tx = weekTransactions(transactions, r);
-    if (tx.length) {
-      const allowance = getAllowanceForWeek(weekKey(r.start, wsd), settings, overrides);
+    const key = weekKey(r.start, wsd);
+    const allowance = getAllowanceForWeek(key, settings, overrides);
+    quiet = tx.length ? 0 : quiet + 1;
+    if (tx.length || (allowance > 0 && (quiet === 1 || overrides?.[key] != null))) {
       const spent = sum(tx);
       rows.push({ start: r.start, end: r.end, allowance, spent, net: allowance - spent, count: tx.length });
     }
