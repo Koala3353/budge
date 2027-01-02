@@ -56,6 +56,7 @@ export default function QuickAdd({
   const noteRef = useRef(null);
   const gridRef = useRef(null);
   const saveRef = useRef(null);
+  const gaugeRef = useRef(null);
   const [edges, setEdges] = useState({ left: false, right: false });
 
   // In the scrolling row, the categories you actually use come first, so they're
@@ -91,7 +92,19 @@ export default function QuickAdd({
     fitToTabBar();
     window.addEventListener("resize", fitToTabBar);
     window.addEventListener("orientationchange", fitToTabBar);
+    // An installed iPhone app opens at the full screen height with no home-bar
+    // inset, then corrects both a moment later, and not always with a resize
+    // event we see in time. The gauge fills exactly the space the tab bar is
+    // placed in, so watching its size catches every such change.
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fitToTabBar);
+    if (ro && gaugeRef.current) ro.observe(gaugeRef.current);
+    // Safari can settle its address bar after the page has drawn without telling
+    // us at all, which left Save under the tab bar. Measuring is cheap and only
+    // re-renders when the answer changes, so keep checking while this is open.
+    const again = setInterval(fitToTabBar, 400);
     return () => {
+      clearInterval(again);
+      ro?.disconnect();
       window.removeEventListener("resize", fitToTabBar);
       window.removeEventListener("orientationchange", fitToTabBar);
     };
@@ -225,6 +238,12 @@ export default function QuickAdd({
       className="flex min-h-[calc(100dvh-var(--nav-clear))] flex-col"
       style={fitH != null ? { minHeight: fitH } : undefined}
     >
+      <span
+        ref={gaugeRef}
+        aria-hidden="true"
+        className="pointer-events-none invisible fixed left-0 top-0 w-px"
+        style={{ bottom: "env(safe-area-inset-bottom)" }}
+      />
       {/* What's left (tap for the Dashboard) and the amount */}
       <div className="shrink-0 px-5 pb-[clamp(0.75rem,2dvh,1.25rem)] pt-[calc(0.375rem+env(safe-area-inset-top))] [@media(max-height:600px)]:!pb-2 [@media(max-height:600px)]:!pt-[env(safe-area-inset-top)]">
       <div className="flex min-h-[44px] items-center justify-between gap-2 [@media(max-height:600px)]:-mb-2">

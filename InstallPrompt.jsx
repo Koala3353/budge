@@ -101,7 +101,7 @@ export default function InstallPrompt({ hidden = false }) {
       <div className="mx-auto max-w-md rounded-[28px] p-4" style={{ backgroundColor: "var(--page)", boxShadow: "var(--shadow-nav)" }}>
         <div className="flex items-start gap-3">
           <div className="btn btn-go flex h-11 w-11 shrink-0 items-center justify-center text-xl font-bold">
-            ₱
+            b·
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-bold text-gray-900 dark:text-gray-50">Add budge· to your home screen</p>
